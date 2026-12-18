@@ -32,9 +32,9 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="scalemass.fill" md="monitor_weight" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="ajustes">
-        <NativeTabs.Trigger.Label>Ajustes</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="gearshape.fill" md="settings" />
+      <NativeTabs.Trigger name="saude">
+        <NativeTabs.Trigger.Label>Saúde</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="heart.fill" md="favorite" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

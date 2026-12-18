@@ -16,6 +16,8 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { router } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -33,17 +35,46 @@ export function mostrarCampoFocado() {
   setTimeout(() => rolarAteCampoFocado?.(), 150);
 }
 
+/** Botão só com ícone, com área de toque de 48px */
+export function BotaoIcone({
+  icone,
+  rotulo,
+  onPress,
+}: {
+  icone: SymbolViewProps['name'];
+  rotulo: string;
+  onPress: () => void;
+}) {
+  const tema = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      hitSlop={4}
+      style={({ pressed }) => [estilos.botaoIcone, pressed && { backgroundColor: tema.backgroundElement }]}>
+      <SymbolView name={icone} size={26} tintColor={tema.text} />
+    </Pressable>
+  );
+}
+
 /** Tela com rolagem, título e espaço para a barra de abas */
 export function Tela({
   titulo,
   subtitulo,
   children,
   carregando,
+  acao,
+  voltar,
 }: {
   titulo: string;
   subtitulo?: string;
   children: ReactNode;
   carregando?: boolean;
+  /** Botão à direita do título (ex.: abrir Ajustes) */
+  acao?: ReactNode;
+  /** Mostra o botão de voltar, para telas abertas por cima das abas */
+  voltar?: boolean;
 }) {
   const tema = useTheme();
   const rolagem = useRef<ScrollViewInstance>(null);
@@ -81,13 +112,23 @@ export function Tela({
           scrollEventThrottle={32}
           contentContainerStyle={estilos.conteudo}
           keyboardShouldPersistTaps="handled">
-          <View style={estilos.cabecalho}>
-            <ThemedText style={estilos.titulo}>{titulo}</ThemedText>
-            {subtitulo ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                {subtitulo}
-              </ThemedText>
+          <View style={estilos.cabecalhoLinha}>
+            {voltar ? (
+              <BotaoIcone
+                icone={{ ios: 'chevron.left', android: 'arrow_back' }}
+                rotulo="Voltar"
+                onPress={() => router.back()}
+              />
             ) : null}
+            <View style={[estilos.cabecalho, { flex: 1 }]}>
+              <ThemedText style={estilos.titulo}>{titulo}</ThemedText>
+              {subtitulo ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {subtitulo}
+                </ThemedText>
+              ) : null}
+            </View>
+            {acao}
           </View>
           {carregando ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : children}
         </ScrollView>
@@ -292,7 +333,15 @@ const estilos = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
+  cabecalhoLinha: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   cabecalho: { gap: Spacing.half, marginBottom: Spacing.one },
+  botaoIcone: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   titulo: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
   cartao: {
     borderRadius: Radius.medio,

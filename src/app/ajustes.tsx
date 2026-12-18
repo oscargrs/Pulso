@@ -16,6 +16,16 @@ import {
   salvarModeloGemini,
   testarGemini,
 } from '@/features/alimentacao/gemini';
+import {
+  abrirConfiguracoes,
+  disponibilidade,
+  NOME_TIPO,
+  pedirPermissoes,
+  tiposLiberados,
+  type Disponibilidade,
+  type TipoDado,
+} from '@/features/saude/health-connect';
+import { lerMetaPassos, META_PASSOS_PADRAO, salvarMetaPassos } from '@/features/saude/metas';
 import { exportarBackup, importarBackup } from '@/lib/backup';
 import { lerNumero } from '@/lib/numeros';
 
@@ -27,6 +37,7 @@ type Form = {
   metaAgua: string;
   metaPeso: string;
   metaKcal: string;
+  metaPassos: string;
 };
 
 const numTexto = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
@@ -66,6 +77,7 @@ export default function TelaAjustes() {
       metaAgua: String(p.meta_agua_ml),
       metaPeso: numTexto(p.meta_peso_kg),
       metaKcal: p.meta_kcal ? String(p.meta_kcal) : '',
+      metaPassos: String(await lerMetaPassos(db)),
     });
     setTemChave(!!(await lerChaveGemini()));
     const m = await lerModeloGemini(db);
@@ -88,6 +100,7 @@ export default function TelaAjustes() {
     const metaPeso = form.metaPeso.trim() ? lerNumero(form.metaPeso) : null;
     const nascimento = form.nascimento.trim() ? lerData(form.nascimento) : null;
     const metaKcal = form.metaKcal.trim() ? lerNumero(form.metaKcal) : null;
+    const metaPassos = form.metaPassos.trim() ? lerNumero(form.metaPassos) : null;
 
     const erros: string[] = [];
     if (form.altura.trim() && (altura === null || altura < 50 || altura > 250))
@@ -98,6 +111,8 @@ export default function TelaAjustes() {
       erros.push('Meta de peso deve estar entre 20 e 400 kg.');
     if (form.metaKcal.trim() && (metaKcal === null || metaKcal < 800 || metaKcal > 6000))
       erros.push('Meta de calorias deve estar entre 800 e 6000 kcal.');
+    if (form.metaPassos.trim() && (metaPassos === null || metaPassos < 500 || metaPassos > 50000))
+      erros.push('Meta de passos deve estar entre 500 e 50000.');
     if (form.nascimento.trim() && !nascimento) erros.push('Data de nascimento no formato dd/mm/aaaa.');
     if (erros.length) {
       Alert.alert('Confira os dados', erros.join('\n'));
@@ -113,6 +128,8 @@ export default function TelaAjustes() {
       meta_peso_kg: metaPeso,
       meta_kcal: metaKcal === null ? null : Math.round(metaKcal),
     });
+    await salvarMetaPassos(db, metaPassos);
+    if (metaPassos === null) setForm({ ...form, metaPassos: String(META_PASSOS_PADRAO) });
     Alert.alert('Pronto', 'Perfil salvo.');
   };
 
@@ -192,7 +209,7 @@ export default function TelaAjustes() {
   };
 
   return (
-    <Tela titulo="Ajustes" carregando={!form}>
+    <Tela titulo="Ajustes" carregando={!form} voltar>
       {form ? (
         <>
           <Cartao titulo="Perfil">
@@ -255,9 +272,18 @@ export default function TelaAjustes() {
               keyboardType="number-pad"
               placeholder="vazio = estimar pelo perfil e peso"
             />
+            <Campo
+              rotulo="Passos por dia"
+              value={form.metaPassos}
+              onChangeText={mudar('metaPassos')}
+              keyboardType="number-pad"
+              placeholder={String(META_PASSOS_PADRAO)}
+            />
           </Cartao>
 
           <Botao rotulo="Salvar" onPress={salvar} />
+
+          <CartaoHealthConnect />
 
           <Cartao titulo="Estimativa de comida (IA)">
             <ThemedText type="small" themeColor="textSecondary">
@@ -337,6 +363,73 @@ export default function TelaAjustes() {
 }
 
 const estilos = StyleSheet.create({
+  linhaHc: { flexDirection: 'row', justifyContent: 'space-between', minHeight: 28 },
   linha: { flexDirection: 'row', gap: Spacing.two },
   flex: { flex: 1 },
 });
+
+const TODOS_OS_TIPOS = Object.keys(NOME_TIPO) as TipoDado[];
+
+/** Situação da conexão com o Health Connect, de onde vêm passos, sono e batimentos. */
+function CartaoHealthConnect() {
+  const [estado, setEstado] = useState<Disponibilidade | null>(null);
+  const [liberados, setLiberados] = useState<Set<TipoDado>>(new Set());
+
+  const carregar = useCallback(async () => {
+    const d = await disponibilidade();
+    setEstado(d);
+    setLiberados(d === 'disponivel' ? await tiposLiberados().catch(() => new Set<TipoDado>()) : new Set());
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+    }, [carregar])
+  );
+
+  const conectar = async () => {
+    try {
+      setLiberados(await pedirPermissoes());
+    } catch (e) {
+      Alert.alert('Não foi possível conectar', String((e as Error).message ?? e));
+    }
+  };
+
+  if (!estado) return null;
+
+  return (
+    <Cartao titulo="Pulseira e relógio (Health Connect)">
+      {estado === 'indisponivel' ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          O Health Connect não está disponível neste celular. Ele já vem no Android 14 ou mais novo;
+          em versões anteriores, instale o app Health Connect pela Play Store.
+        </ThemedText>
+      ) : estado === 'precisa-atualizar' ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Atualize o Health Connect pela Play Store para o Pulso conseguir ler os dados.
+        </ThemedText>
+      ) : (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            O Pulso só lê os dados que o app da pulseira (Mi Fitness, Zepp Life) manda para o
+            Health Connect. Nada sai do celular.
+          </ThemedText>
+          <View style={{ gap: Spacing.one }}>
+            {TODOS_OS_TIPOS.map((t) => (
+              <View key={t} style={estilos.linhaHc}>
+                <ThemedText type="small">{NOME_TIPO[t]}</ThemedText>
+                <ThemedText type="small" themeColor={liberados.has(t) ? 'sucesso' : 'textSecondary'}>
+                  {liberados.has(t) ? 'Liberado' : 'Não liberado'}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+          {liberados.size < TODOS_OS_TIPOS.length ? (
+            <Botao rotulo="Liberar leitura" onPress={conectar} />
+          ) : null}
+          <Botao rotulo="Abrir Health Connect" variante="texto" onPress={abrirConfiguracoes} />
+        </>
+      )}
+    </Cartao>
+  );
+}

@@ -4,12 +4,20 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { BarraProgresso, Botao, Cartao, Destaque, Tela } from '@/components/ui';
+import { BarraProgresso, Botao, BotaoIcone, Cartao, Destaque, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { buscarPerfil } from '@/db/perfil';
 import { adicionarAgua, totalAguaDoDia } from '@/features/agua/dados';
 import { metaKcal, totaisDoDia, type Macros } from '@/features/alimentacao/dados';
 import { tendenciaSemanal, ultimaPesagem, type Pesagem } from '@/features/peso/dados';
+import {
+  formatarDuracao,
+  passosPorDia,
+  sonoPorNoite,
+  tiposLiberados,
+  type SonoNoite,
+} from '@/features/saude/health-connect';
+import { lerMetaPassos } from '@/features/saude/metas';
 import { chaveDia, DIAS_SEMANA_LONGOS, formatarHora } from '@/lib/datas';
 import { formatarDecimal, formatarInteiro, formatarMl } from '@/lib/numeros';
 
@@ -23,6 +31,29 @@ type Resumo = {
   metaKcal: number | null;
 };
 
+/** Só aparece quando a pulseira está conectada pelo Health Connect. */
+type Saude = { passos: number | null; metaPassos: number; sono: SonoNoite | null };
+
+async function carregarSaude(db: Parameters<typeof lerMetaPassos>[0]): Promise<Saude | null> {
+  try {
+    const liberados = await tiposLiberados();
+    if (!liberados.has('Steps') && !liberados.has('SleepSession')) return null;
+    const [passos, noites, metaPassos] = await Promise.all([
+      liberados.has('Steps') ? passosPorDia(1, liberados) : null,
+      sonoPorNoite(1, liberados),
+      lerMetaPassos(db),
+    ]);
+    return {
+      passos: passos ? (passos[0]?.passos ?? 0) : null,
+      metaPassos,
+      sono: noites.at(-1) ?? null,
+    };
+  } catch {
+    // Health Connect fora do ar não pode travar a tela Hoje
+    return null;
+  }
+}
+
 function saudacao(nome: string) {
   const h = new Date().getHours();
   const parte = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -32,6 +63,7 @@ function saudacao(nome: string) {
 export default function TelaHoje() {
   const db = useSQLiteContext();
   const [resumo, setResumo] = useState<Resumo | null>(null);
+  const [saude, setSaude] = useState<Saude | null>(null);
 
   const carregar = useCallback(async () => {
     const [perfil, aguaMl, pesagem, tendencia, comida, meta] = await Promise.all([
@@ -51,6 +83,8 @@ export default function TelaHoje() {
       comida,
       metaKcal: meta?.kcal ?? null,
     });
+    // Carrega depois, sem segurar o resto da tela
+    setSaude(await carregarSaude(db));
   }, [db]);
 
   useFocusEffect(
@@ -71,7 +105,17 @@ export default function TelaHoje() {
   })}`;
 
   return (
-    <Tela titulo={saudacao(resumo?.nome ?? '')} subtitulo={dataTexto} carregando={!resumo}>
+    <Tela
+      titulo={saudacao(resumo?.nome ?? '')}
+      subtitulo={dataTexto}
+      carregando={!resumo}
+      acao={
+        <BotaoIcone
+          icone={{ ios: 'gearshape', android: 'settings' }}
+          rotulo="Ajustes"
+          onPress={() => router.navigate('/ajustes')}
+        />
+      }>
       {resumo ? (
         <>
           <Cartao titulo="Água">
@@ -139,6 +183,33 @@ export default function TelaHoje() {
             )}
             <Botao rotulo="Registrar peso" cor="peso" onPress={() => router.navigate('/peso')} />
           </Cartao>
+
+          {saude ? (
+            <Cartao titulo="Saúde">
+              <View style={estilos.linha}>
+                {saude.passos !== null ? (
+                  <Destaque
+                    valor={formatarInteiro(saude.passos)}
+                    rotulo={`passos de ${formatarInteiro(saude.metaPassos)}`}
+                    cor="primary"
+                  />
+                ) : null}
+                <ThemedText type="small" themeColor="textSecondary" style={estilos.direita}>
+                  {saude.sono
+                    ? `Dormiu ${formatarDuracao(saude.sono.minutos)}\nesta noite`
+                    : 'Sem sono\nregistrado hoje'}
+                </ThemedText>
+              </View>
+              {saude.passos !== null ? (
+                <BarraProgresso fracao={saude.passos / saude.metaPassos} cor="primary" />
+              ) : null}
+              <Botao
+                rotulo="Ver passos, sono e batimentos"
+                variante="secundario"
+                onPress={() => router.navigate('/saude')}
+              />
+            </Cartao>
+          ) : null}
         </>
       ) : null}
     </Tela>

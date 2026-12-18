@@ -16,7 +16,7 @@ Tomei estas decisões sozinho enquanto você estava fora. Todas podem ser trocad
 - **Só Android.** Apaguei os arquivos específicos de web do modelo. O iPhone fica para depois, como combinado.
 
 ## Funcionalidade
-- **Abas:** Hoje, Água, Comida, Peso, Ajustes. Atividades e Saúde entram nas próximas fases.
+- **Abas:** Hoje, Água, Comida, Peso, Saúde. Ajustes abre pela engrenagem da tela Hoje (veja a fase 3).
 - **Recipientes iniciais:** Copo 200 ml, Copo grande 300 ml, Garrafinha 500 ml. Dá para editar na aba Água.
 - **Meta de água inicial: 2000 ml.** Muda em Ajustes.
 - **Gráfico de peso usa a primeira pesagem do dia e a média de 7 dias.** Todas as pesagens ficam salvas e aparecem na lista.
@@ -62,3 +62,32 @@ Tomei estas decisões sozinho enquanto você estava fora. Todas podem ser trocad
 - **Testado no emulador:** registrar refeição à mão, ver no total do dia, na lista e no histórico, e apagar. Sem chave, o botão da IA avisa e leva aos Ajustes.
 - **Não testei a chamada real ao Gemini**, porque ela precisa da sua chave. Esse é o primeiro teste a fazer.
 - **Backup antigo:** um backup exportado antes desta fase não tem as tabelas de comida. Restaurá-lo mantém as refeições que já estão no celular em vez de apagá-las. Como o app ainda não está nos celulares de vocês, deixei assim.
+
+# Fase 3: Health Connect (18/12/2026)
+
+## Como funciona
+- **Biblioteca `react-native-health-connect` 5.2.** A versão 6 exige React Native 0.89, e o Expo 58 usa a 0.88. Quando o Expo subir, dá para atualizar.
+- **O Pulso só lê, nunca escreve no Health Connect.** Lê passos, distância, sono, batimentos e batimentos em repouso. Isso cobre o que a Mi Band 9 (pelo Mi Fitness ou Zepp Life) manda. O relógio do seu pai funciona se o app dele também sincronizar com o Health Connect, o que a maioria das marcas faz.
+- **Nada é copiado para o banco do Pulso.** Cada tela lê na hora do próprio Health Connect, que também fica no celular. Não há sincronização para dar errado, e correções feitas pela pulseira aparecem sozinhas. Esses dados também não entram no backup do Pulso, porque continuam guardados no Health Connect.
+- **Limite do Health Connect:** na primeira conexão, o app só enxerga os últimos 30 dias anteriores à permissão. Daí em diante, o histórico vai se acumulando.
+- **Sono:** cada noite conta no dia em que a pessoa acordou. Se a pulseira mandou as fases do sono, o tempo acordado no meio da noite é descontado. Quando dois apps gravam o mesmo sono, ele conta uma vez só. Cochilos somam no total, mas não mudam o horário de deitar e de acordar.
+- **Meta de passos: 8.000 por dia**, ajustável em Ajustes → Metas.
+
+## Telas
+- **Aba Saúde:** passos de hoje, gráfico de 7 ou 30 dias com a linha da meta, média e dias na meta; passos médios por dia da semana (em quais dias anda mais e menos); sono da última noite com as fases e o histórico; batimentos médios, mínimo, máximo e em repouso.
+- **Tela Hoje:** ganhou um cartão com os passos e o sono da noite, que só aparece depois de conectar.
+- **Ajustes:** cartão "Pulseira e relógio" mostra o que está liberado, com botões para liberar e para abrir o Health Connect.
+
+## Ajustes saiu da barra de abas
+- **O Android aceita no máximo 5 abas.** Com a Saúde, seriam 6. Ajustes é o que se usa menos, então virou um botão de engrenagem no canto da tela Hoje, com botão de voltar.
+
+## Uso de agentes
+- Eu fiz a leitura do Health Connect (`health-connect.ts`), as permissões, a reorganização das abas, os Ajustes e o cartão da tela Hoje. Um agente fez a tela Saúde em paralelo. Ele achou dois erros no meu cálculo do sono (sono contado em dobro e cochilo mudando o horário de acordar), que corrigi.
+
+## Build
+- **Com biblioteca nativa nova, o app precisa ser recompilado** (`npx expo run:android`). O problema de caminho longo do Windows continua, então as opções da fase 1 seguem valendo.
+- **Ao copiar o projeto para `C:\pb`, não exclua pastas chamadas `android`.** Isso apagou a parte nativa da biblioteca e o build falhou.
+
+## Testado e não testado
+- **Testado no emulador:** conectar e liberar as permissões, as telas vazias, e a aba Saúde, o cartão da tela Hoje e os Ajustes com 41 dias de dados de exemplo. Para inserir os dados usei uma tela temporária, compilada só na cópia de teste e apagada antes do commit; o app de verdade não pede permissão de escrita. O emulador ficou com esses dados de exemplo no Health Connect.
+- **Não testei com a Mi Band de verdade.** Primeiro teste no celular da sua mãe: no Mi Fitness (ou Zepp Life), ligar a sincronização com o Health Connect, depois abrir o Pulso → Saúde → Conectar.
