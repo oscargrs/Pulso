@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 
+import { CartaoAparencia } from '@/components/cartao-aparencia';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Campo, Cartao, Segmentos, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -264,6 +265,8 @@ export default function TelaAjustes() {
               />
             </View>
           </Cartao>
+
+          <CartaoAparencia />
 
           <Cartao titulo="Metas">
             <View style={estilos.linha}>

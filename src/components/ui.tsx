@@ -16,7 +16,8 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -68,6 +69,32 @@ export function BotaoIcone({
 }
 
 /** Tela com rolagem, título e espaço para a barra de abas */
+/** Abas na ordem da barra de baixo, para trocar deslizando o dedo para os lados */
+const ABAS: Href[] = ['/', '/agua', '/comida', '/peso', '/saude'];
+const DISTANCIA_MINIMA = 70;
+const VELOCIDADE_MINIMA = 600;
+
+/** Deslizar para a esquerda vai para a próxima aba; para a direita, a anterior. */
+function useDeslizarEntreAbas() {
+  const caminho = usePathname();
+  const atual = ABAS.indexOf(caminho as Href);
+  return usePanGesture({
+    enabled: atual >= 0,
+    // só reage a um arrasto claramente horizontal, para não brigar com a rolagem
+    activeOffsetX: [-24, 24],
+    failOffsetY: [-14, 14],
+    runOnJS: true,
+    onDeactivate: (e) => {
+      if (e.canceled || atual < 0) return;
+      const longe = Math.abs(e.translationX) > DISTANCIA_MINIMA;
+      const rapido = Math.abs(e.velocityX) > VELOCIDADE_MINIMA;
+      if (!longe && !rapido) return;
+      const destino = atual + (e.translationX < 0 ? 1 : -1);
+      if (destino >= 0 && destino < ABAS.length) router.navigate(ABAS[destino]);
+    },
+  });
+}
+
 export function Tela({
   titulo,
   subtitulo,
@@ -86,6 +113,7 @@ export function Tela({
   voltar?: boolean;
 }) {
   const tema = useTheme();
+  const deslizar = useDeslizarEntreAbas();
   const rolagem = useRef<ScrollViewInstance>(null);
   const posicao = useRef(0);
 
@@ -111,38 +139,40 @@ export function Tela({
   }, []);
 
   return (
-    <View style={[estilos.fundo, { backgroundColor: tema.background }]}>
-      <SafeAreaView edges={['top']} style={estilos.fundo}>
-        <ScrollView
-          ref={rolagem}
-          onScroll={(e) => {
-            posicao.current = e.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={32}
-          contentContainerStyle={estilos.conteudo}
-          keyboardShouldPersistTaps="handled">
-          <View style={estilos.cabecalhoLinha}>
-            {voltar ? (
-              <BotaoIcone
-                icone={{ ios: 'chevron.left', android: 'arrow_back' }}
-                rotulo="Voltar"
-                onPress={() => router.back()}
-              />
-            ) : null}
-            <View style={[estilos.cabecalho, { flex: 1 }]}>
-              <ThemedText style={estilos.titulo}>{titulo}</ThemedText>
-              {subtitulo ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {subtitulo}
-                </ThemedText>
+    <GestureDetector gesture={deslizar}>
+      <View style={[estilos.fundo, { backgroundColor: tema.background }]}>
+        <SafeAreaView edges={['top']} style={estilos.fundo}>
+          <ScrollView
+            ref={rolagem}
+            onScroll={(e) => {
+              posicao.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={32}
+            contentContainerStyle={estilos.conteudo}
+            keyboardShouldPersistTaps="handled">
+            <View style={estilos.cabecalhoLinha}>
+              {voltar ? (
+                <BotaoIcone
+                  icone={{ ios: 'chevron.left', android: 'arrow_back' }}
+                  rotulo="Voltar"
+                  onPress={() => router.back()}
+                />
               ) : null}
+              <View style={[estilos.cabecalho, { flex: 1 }]}>
+                <ThemedText style={estilos.titulo}>{titulo}</ThemedText>
+                {subtitulo ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {subtitulo}
+                  </ThemedText>
+                ) : null}
+              </View>
+              {acao}
             </View>
-            {acao}
-          </View>
-          {carregando ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : children}
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+            {carregando ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : children}
+          </ScrollView>
+        </SafeAreaView>
+      </View>
+    </GestureDetector>
   );
 }
 

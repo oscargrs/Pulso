@@ -174,3 +174,8 @@ O pedido: manter a identidade da abertura (logo branco no fundo azul), deixar o 
 - No emulador, claro e escuro: as cinco abas, as telas de detalhe (histórico de água, evolução do peso, batimentos, sequências), registrar peso pelo painel e anotar água.
 - **A abertura com o logo novo só aparece depois de gerar o APK de novo**, porque ela fica na parte nativa do app. No emulador ainda aparece a antiga até lá.
 
+## Ajustes pedidos depois
+- **Trocar de aba deslizando o dedo.** Na tela de uma aba, arrastar para a esquerda vai para a próxima (Hoje → Água → Comida → Peso → Saúde), e para a direita volta. A barra de baixo continua funcionando. O arrasto só conta quando é claramente para o lado, para não atrapalhar a rolagem para cima e para baixo. Nas telas de detalhe (histórico, evolução...) ele não faz nada, porque lá o caminho é o botão de voltar.
+- **Modo escuro em Ajustes → Aparência:** Automático (segue o celular, o padrão), Claro ou Escuro. Muda na hora e fica guardado, mesmo depois de fechar o app.
+- **Logo:** entre quatro opções (linha de batimento, letra P, P com batimento e batimento no círculo), ficou a linha de batimento.
+
