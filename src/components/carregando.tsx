@@ -14,11 +14,12 @@ import Svg, { Path } from 'react-native-svg';
 /** Largura e altura do batimento que corre pela linha (o mesmo desenho do logo) */
 const PULSO_L = 56;
 const PULSO_A = 36;
+const ESPESSURA = 3.5;
 const BATIMENTO = 'M2 22 H14 L20 12 L26 29 L33 5 L40 22 H54';
 
 /**
- * Carregando do Pulso: uma linha reta e fina, e o batimento do logo atravessando da
- * esquerda para a direita; some no fim e volta do começo.
+ * Carregando do Pulso: uma linha reta, com a mesma grossura do logo, e o batimento
+ * correndo por ela da esquerda para a direita; some no fim e volta do começo.
  */
 export function Carregando({
   cor,
@@ -54,7 +55,7 @@ export function Carregando({
           <Path
             d={BATIMENTO}
             stroke={cor}
-            strokeWidth={3.5}
+            strokeWidth={ESPESSURA}
             strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"
@@ -67,14 +68,14 @@ export function Carregando({
 
 const estilos = StyleSheet.create({
   caixa: { height: PULSO_A, overflow: 'hidden', alignSelf: 'center' },
+  // mesma grossura e cor do traço do batimento, para a linha parecer a continuação dele
   linha: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 22 - 1,
-    height: 2,
-    borderRadius: 1,
-    opacity: 0.25,
+    top: 22 - ESPESSURA / 2,
+    height: ESPESSURA,
+    borderRadius: ESPESSURA / 2,
   },
   pulso: { position: 'absolute', left: 0, top: 0 },
 });
