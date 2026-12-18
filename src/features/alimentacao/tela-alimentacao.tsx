@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
-import { Tela } from '@/components/ui';
+import { Grupo, Linha, Tela } from '@/components/ui';
 import { chaveDia } from '@/lib/datas';
 
 import { CartaoRegistrar } from './cartao-registrar';
-import { CartaoResumo } from './cartao-resumo';
+import { HeroiComida } from './cartao-resumo';
 import {
   listarFrequentes,
   metaKcal,
@@ -18,11 +18,14 @@ import {
   type TipoRefeicao,
 } from './dados';
 import { Frequentes } from './frequentes';
-import { HistoricoAlimentacao } from './historico-alimentacao';
 import { ListaRefeicoes } from './lista-refeicoes';
 
 type Meta = Awaited<ReturnType<typeof metaKcal>>;
 
+/**
+ * Comida: o painel azul com as calorias de hoje, o registro (com IA ou frequentes) e as
+ * refeições do dia. O histórico fica a um toque.
+ */
 export default function TelaAlimentacao() {
   const db = useSQLiteContext();
 
@@ -31,8 +34,6 @@ export default function TelaAlimentacao() {
   const [refeicoes, setRefeicoes] = useState<Refeicao[]>([]);
   const [frequentes, setFrequentes] = useState<Frequente[]>([]);
   const [tipo, setTipo] = useState<TipoRefeicao>(() => tipoPorHorario());
-  /** Muda a cada salvar/apagar para o histórico recarregar. */
-  const [contador, setContador] = useState(0);
 
   const carregar = useCallback(async () => {
     const [m, refs, freqs] = await Promise.all([
@@ -52,20 +53,23 @@ export default function TelaAlimentacao() {
     }, [carregar])
   );
 
-  const aposMudanca = useCallback(async () => {
-    await carregar();
-    setContador((c) => c + 1);
-  }, [carregar]);
-
   const total = somarMacros(refeicoes.map((r) => r.total));
 
   return (
     <Tela titulo="Comida" carregando={carregando}>
-      <CartaoResumo total={total} meta={meta} />
-      <CartaoRegistrar tipo={tipo} onTipo={setTipo} onSalvo={aposMudanca} />
-      <Frequentes frequentes={frequentes} tipo={tipo} onMudou={aposMudanca} />
-      <ListaRefeicoes refeicoes={refeicoes} onMudou={aposMudanca} />
-      <HistoricoAlimentacao atualizacao={contador} />
+      <HeroiComida total={total} meta={meta} />
+      <CartaoRegistrar tipo={tipo} onTipo={setTipo} onSalvo={carregar} />
+      <Frequentes frequentes={frequentes} tipo={tipo} onMudou={carregar} />
+      <ListaRefeicoes refeicoes={refeicoes} onMudou={carregar} />
+      <Grupo>
+        <Linha
+          icone={{ ios: 'chart.bar.fill', android: 'bar_chart' }}
+          cor="comida"
+          titulo="Histórico"
+          detalhe="Calorias por dia e por refeição"
+          onPress={() => router.navigate('/detalhes/comida-historico')}
+        />
+      </Grupo>
     </Tela>
   );
 }

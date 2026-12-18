@@ -142,3 +142,35 @@ Tomei estas decisões sozinho enquanto você estava fora. Todas podem ser trocad
 
 ## Testado
 - No emulador, com 30 dias de histórico de exemplo: água (6 seguidos, recorde 12), comida (11, recorde), peso (4), passos ("Recomece hoje", recorde 4) e exercício (5 semanas; mudando a meta para 60 min em Ajustes, a semana atual passou a contar e foi para 6). A tela temporária de dados de exemplo foi apagada antes do commit.
+
+# Fase 7: Visual novo (18/12/2026)
+
+O pedido: manter a identidade da abertura (logo branco no fundo azul), deixar o app mais calmo e com cara de app, e não de site, inspirado na Apple, com menos informação de uma vez e os detalhes atrás de botões.
+
+## Logo
+- **A abertura e o ícone antigos eram o logo do Expo**, o modelo do projeto, e não um logo do Pulso. Criei um logo próprio: uma linha de pulso branca (um batimento) sobre o mesmo azul. O fundo azul, que era o que você gostou, ficou igual.
+- O logo é gerado pelo `scripts/gerar-logo.py` (precisa do Pillow: `pip install pillow`). Ele gera o ícone do app, o ícone adaptável do Android (fundo, frente e monocromático), a abertura e o logo usado dentro do app. Para mudar cor ou traço, é só mudar o script e rodar de novo.
+- Ao abrir, o logo aparece no azul e some num esmaecimento suave, revelando a tela Hoje.
+
+## A ideia de cada tela
+- **Cada aba tem um painel azul no topo**, da mesma cor da abertura, com o número principal grande e a ação mais comum dentro dele:
+  - Hoje e Água: o total de água, a barra e os botões de copo;
+  - Comida: as calorias e os macros;
+  - Peso: o último peso e o campo para pesar;
+  - Saúde: os passos de hoje.
+- **Embaixo, listas no estilo do iPhone**: linhas brancas com ícone colorido, nome, valor à direita e uma seta quando abrem outra tela. Gráficos, resumos, copos, lembretes e históricos saíram das telas principais e ficaram a um toque, em telas de detalhe com botão de voltar.
+- **Tela Hoje:** a água em destaque (como você escolheu), depois "Seu dia" com Comida, Peso, Passos e Sono, cada um abrindo a sua aba. As sequências viraram uma linha só ("Comida 11 · Água 6 · ...") que abre a tela completa.
+- **Água:** apagar um registro agora é tocar nele (pede confirmação), em vez de um botão "Apagar" em cada linha.
+- **Peso:** o mesmo para as pesagens de hoje.
+- **Comida:** o registro com IA continua na tela, porque é o que mais se usa. Os tipos de refeição ficaram numa linha só ("Café" em vez de "Café da manhã" no botão).
+- **Saúde:** o resumo mostra uma linha por dado, com o valor recente (média de passos da semana, minutos de atividade, a última noite e os batimentos). Cada linha abre os gráficos só daquele dado. Se faltar permissão, a linha diz "Toque para liberar".
+
+## Cores e letras
+- Fundo cinza bem claro (#F2F4F8), cartões brancos sem borda, cantos mais arredondados e mais espaço entre as coisas. As cores de cada área ficaram (água azul, comida laranja, peso roxo, sucesso verde), um pouco mais sóbrias.
+- Os títulos são grandes e em negrito, como no iPhone. O texto normal tem 16, e nada ficou gigante, como você pediu.
+- O modo escuro segue o celular e usa as mesmas regras.
+
+## Testado
+- No emulador, claro e escuro: as cinco abas, as telas de detalhe (histórico de água, evolução do peso, batimentos, sequências), registrar peso pelo painel e anotar água.
+- **A abertura com o logo novo só aparece depois de gerar o APK de novo**, porque ela fica na parte nativa do app. No emulador ainda aparece a antiga até lá.
+

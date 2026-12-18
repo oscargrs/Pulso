@@ -1,48 +1,47 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
 
-import { Cartao, Tela, Vazio } from '@/components/ui';
-import { buscarPerfil, type Perfil } from '@/db/perfil';
+import { ThemedText } from '@/components/themed-text';
+import { Grupo, Linha, Tela } from '@/components/ui';
+import { buscarPerfil } from '@/db/perfil';
+import { formatarHora } from '@/lib/datas';
 
-import { CartaoRegistrar } from './cartao-registrar';
-import { CartaoResumo, calcularResumo } from './cartao-resumo';
+import { HeroiPeso } from './cartao-registrar';
 import {
   adicionarPesagem,
   apagarPesagem,
   pesagensDoDia,
-  sequenciaDias,
-  serieDiaria,
+  tendenciaSemanal,
   ultimaPesagem,
   type Pesagem,
-  type PontoDiario,
 } from './dados';
-import { DiasDaSemana } from './dias-semana';
-import { GraficoEvolucao } from './grafico-evolucao';
-import { LembretePeso } from './lembrete-peso';
-import { PesagensHoje } from './pesagens-hoje';
+import { formatarKg } from './formato';
 
 type Estado = {
   ultima: Pesagem | null;
   hoje: Pesagem[];
-  serie: PontoDiario[];
-  sequencia: number;
-  perfil: Perfil | null;
+  tendencia: number | null;
+  metaKg: number | null;
 };
 
+/**
+ * Peso: o painel azul com a última pesagem e o campo para registrar.
+ * Evolução, resumo e lembrete ficam a um toque.
+ */
 export default function TelaPeso() {
   const db = useSQLiteContext();
   const [estado, setEstado] = useState<Estado | null>(null);
 
   const carregar = useCallback(async () => {
-    const [ultima, hoje, serie, sequencia, perfil] = await Promise.all([
+    const [ultima, hoje, tendencia, perfil] = await Promise.all([
       ultimaPesagem(db),
       pesagensDoDia(db),
-      serieDiaria(db),
-      sequenciaDias(db),
+      tendenciaSemanal(db),
       buscarPerfil(db).catch(() => null),
     ]);
-    setEstado({ ultima, hoje, serie, sequencia, perfil });
+    setEstado({ ultima, hoje, tendencia, metaKg: perfil?.meta_peso_kg ?? null });
   }, [db]);
 
   useFocusEffect(
@@ -56,39 +55,68 @@ export default function TelaPeso() {
     await carregar();
   }
 
-  async function apagar(id: number) {
-    await apagarPesagem(db, id);
-    await carregar();
+  function confirmarApagar(p: Pesagem) {
+    Alert.alert('Apagar pesagem?', `${formatarKg(p.kg)} às ${formatarHora(p.data_hora)}`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Apagar',
+        style: 'destructive',
+        onPress: () => {
+          apagarPesagem(db, p.id)
+            .then(carregar)
+            .catch(() => Alert.alert('Não deu para apagar', 'Tente de novo.'));
+        },
+      },
+    ]);
   }
 
-  const resumo = estado
-    ? calcularResumo(
-        estado.serie,
-        estado.ultima?.kg ?? null,
-        estado.sequencia,
-        estado.perfil?.altura_cm ?? null,
-        estado.perfil?.meta_peso_kg ?? null
-      )
-    : null;
+  const falta = estado?.ultima && estado.metaKg ? Math.abs(estado.ultima.kg - estado.metaKg) : null;
 
   return (
-    <Tela titulo="Peso" subtitulo="Uma pesagem por dia, de preferência ao acordar" carregando={!estado}>
+    <Tela titulo="Peso" carregando={!estado}>
       {estado ? (
         <>
-          <CartaoRegistrar ultima={estado.ultima} onSalvar={salvar} />
-          {resumo ? (
-            <CartaoResumo resumo={resumo} />
-          ) : (
-            <Cartao>
-              <Vazio texto="Seu resumo aparece aqui depois da primeira pesagem." />
-            </Cartao>
-          )}
-          {estado.serie.length > 0 ? (
-            <GraficoEvolucao serie={estado.serie} metaKg={estado.perfil?.meta_peso_kg ?? null} />
+          <HeroiPeso ultima={estado.ultima} tendencia={estado.tendencia} onSalvar={salvar} />
+
+          {estado.hoje.length > 0 ? (
+            <Grupo titulo="Pesagens de hoje">
+              {estado.hoje.map((p, i) => (
+                <Linha
+                  key={p.id}
+                  icone={{ ios: 'scalemass.fill', android: 'monitor_weight' }}
+                  cor="peso"
+                  titulo={formatarKg(p.kg)}
+                  detalhe={i === 0 && estado.hoje.length > 1 ? 'Usada na evolução' : undefined}
+                  valor={formatarHora(p.data_hora)}
+                  seta={false}
+                  acessivel={`${formatarKg(p.kg)} às ${formatarHora(p.data_hora)}. Toque para apagar.`}
+                  onPress={() => confirmarApagar(p)}
+                />
+              ))}
+            </Grupo>
           ) : null}
-          <PesagensHoje pesagens={estado.hoje} onApagar={apagar} />
-          {estado.serie.length > 0 ? <DiasDaSemana serie={estado.serie} /> : null}
-          <LembretePeso />
+
+          <Grupo>
+            <Linha
+              icone={{ ios: 'chart.xyaxis.line', android: 'show_chart' }}
+              cor="peso"
+              titulo="Evolução"
+              detalhe="Gráfico, resumo, IMC e dias da semana"
+              valor={falta !== null && falta >= 0.05 ? `faltam ${formatarKg(falta)}` : undefined}
+              onPress={() => router.navigate('/detalhes/peso-evolucao')}
+            />
+            <Linha
+              icone={{ ios: 'bell.fill', android: 'notifications' }}
+              cor="comida"
+              titulo="Lembrete de pesagem"
+              onPress={() => router.navigate('/detalhes/peso-lembrete')}
+            />
+          </Grupo>
+
+          <ThemedText type="small" themeColor="textSecondary" style={{ paddingHorizontal: 4 }}>
+            Pese-se ao acordar, antes de comer. Pode registrar mais vezes; a evolução usa a primeira
+            do dia.
+          </ThemedText>
         </>
       ) : null}
     </Tela>

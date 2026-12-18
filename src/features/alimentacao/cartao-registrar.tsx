@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
@@ -45,8 +53,13 @@ export function PilulasTipo({
                 opacity: pressed ? 0.75 : 1,
               },
             ]}>
-            <ThemedText type="small" style={{ color: ativo ? tema.onPrimary : tema.text }}>
-              {t.rotulo}
+            <ThemedText
+              type="small"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              accessibilityLabel={t.rotulo}
+              style={{ color: ativo ? tema.onPrimary : tema.text }}>
+              {t.valor === 'cafe' ? 'Café' : t.rotulo}
             </ThemedText>
           </Pressable>
         );
@@ -85,7 +98,11 @@ export function CartaoRegistrar({
         );
         return;
       }
-      setRevisao({ itens: r.itens.map(paraEdicao), confianca: r.confianca, observacao: r.observacao });
+      setRevisao({
+        itens: r.itens.map(paraEdicao),
+        confianca: r.confianca,
+        observacao: r.observacao,
+      });
     } catch (e) {
       mostrarErro(e);
     } finally {
@@ -213,10 +230,11 @@ function mostrarErro(e: unknown) {
 }
 
 const estilos = StyleSheet.create({
-  pilulas: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  pilulas: { flexDirection: 'row', gap: Spacing.one },
   pilula: {
+    flex: 1,
     minHeight: 44,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.half,
     borderRadius: Radius.grande,
     alignItems: 'center',
     justifyContent: 'center',

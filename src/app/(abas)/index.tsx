@@ -3,13 +3,21 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { BarraProgresso, Botao, BotaoIcone, Cartao, Destaque, Tela } from '@/components/ui';
+import {
+  BotaoHeroi,
+  BotaoIcone,
+  Grupo,
+  Heroi,
+  Linha,
+  NivelHeroi,
+  NumeroHeroi,
+  RotulosHeroi,
+  Tela,
+} from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { buscarPerfil } from '@/db/perfil';
 import { adicionarAgua, totalAguaDoDia } from '@/features/agua/dados';
 import { metaKcal, totaisDoDia, type Macros } from '@/features/alimentacao/dados';
-import { CartaoSequencias } from '@/features/metas/cartao-sequencias';
 import { sequenciasLocais, sequenciasSaude, type Sequencia } from '@/features/metas/sequencias';
 import { tendenciaSemanal, ultimaPesagem, type Pesagem } from '@/features/peso/dados';
 import {
@@ -20,7 +28,7 @@ import {
   type SonoNoite,
 } from '@/features/saude/health-connect';
 import { lerMetaPassos } from '@/features/saude/metas';
-import { chaveDia, DIAS_SEMANA_LONGOS, formatarHora } from '@/lib/datas';
+import { chaveDia, DIAS_SEMANA_LONGOS } from '@/lib/datas';
 import { formatarDecimal, formatarInteiro, formatarMl } from '@/lib/numeros';
 
 type Resumo = {
@@ -42,10 +50,11 @@ async function carregarSaude(
   try {
     const liberados = await tiposLiberados();
     const sequencias = await sequenciasSaude(db, liberados).catch(() => []);
-    if (!liberados.has('Steps') && !liberados.has('SleepSession')) return { saude: null, sequencias };
+    if (!liberados.has('Steps') && !liberados.has('SleepSession'))
+      return { saude: null, sequencias };
     const [passos, noites, metaPassos] = await Promise.all([
       liberados.has('Steps') ? passosPorDia(1, liberados) : null,
-      sonoPorNoite(1, liberados),
+      liberados.has('SleepSession') ? sonoPorNoite(1, liberados) : [],
       lerMetaPassos(db),
     ]);
     return {
@@ -66,6 +75,16 @@ function saudacao(nome: string) {
   const h = new Date().getHours();
   const parte = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   return nome ? `${parte}, ${nome}` : parte;
+}
+
+/** "Água 6 · Comida 11" — as sequências em andamento, maiores primeiro */
+function resumoSequencias(lista: Sequencia[]): string {
+  const ativas = lista.filter((s) => s.atual > 0).sort((a, b) => b.atual - a.atual);
+  if (ativas.length === 0) return 'Cumpra uma meta hoje para começar';
+  return ativas
+    .slice(0, 3)
+    .map((s) => `${s.nome.split(' ')[0]} ${s.atual}${s.unidade === 'semana' ? ' sem.' : ''}`)
+    .join(' · ');
 }
 
 export default function TelaHoje() {
@@ -118,6 +137,10 @@ export default function TelaHoje() {
     month: 'long',
   })}`;
 
+  const falta = resumo ? Math.max(0, resumo.metaAguaMl - resumo.aguaMl) : 0;
+  const fracao = resumo ? Math.min(1, resumo.aguaMl / resumo.metaAguaMl) : 0;
+  const todas = [...sequencias, ...sequenciasHc];
+
   return (
     <Tela
       titulo={saudacao(resumo?.nome ?? '')}
@@ -132,101 +155,94 @@ export default function TelaHoje() {
       }>
       {resumo ? (
         <>
-          <Cartao titulo="Água">
-            <View style={estilos.linha}>
-              <Destaque
-                valor={formatarMl(resumo.aguaMl)}
-                rotulo={`de ${formatarMl(resumo.metaAguaMl)}`}
-                cor="agua"
-              />
-              <ThemedText type="small" themeColor="textSecondary">
-                {resumo.aguaMl >= resumo.metaAguaMl
-                  ? 'Meta batida'
-                  : `Faltam ${formatarMl(resumo.metaAguaMl - resumo.aguaMl)}`}
-              </ThemedText>
-            </View>
-            <BarraProgresso fracao={resumo.aguaMl / resumo.metaAguaMl} cor="agua" />
+          <Heroi>
+            <RotulosHeroi
+              esquerda="Água hoje"
+              direita={falta === 0 ? 'Meta batida' : `Faltam ${formatarMl(falta)}`}
+            />
+            <NumeroHeroi
+              valor={formatarMl(resumo.aguaMl)}
+              complemento={`de ${formatarMl(resumo.metaAguaMl)}`}
+            />
+            <NivelHeroi fracao={fracao} />
             <View style={estilos.botoes}>
-              <Botao rotulo="+200 ml" variante="secundario" onPress={() => beber(200)} style={estilos.flex} />
-              <Botao rotulo="+500 ml" variante="secundario" onPress={() => beber(500)} style={estilos.flex} />
-              <Botao rotulo="Mais" cor="agua" onPress={() => router.navigate('/agua')} style={estilos.flex} />
-            </View>
-          </Cartao>
-
-          <Cartao titulo="Comida">
-            <View style={estilos.linha}>
-              <Destaque
-                valor={`${formatarInteiro(resumo.comida.kcal)} kcal`}
-                rotulo={resumo.metaKcal ? `de ${formatarInteiro(resumo.metaKcal)} kcal` : 'hoje'}
-                cor="comida"
+              <BotaoHeroi rotulo="+200 ml" onPress={() => beber(200)} style={estilos.flex} />
+              <BotaoHeroi rotulo="+500 ml" onPress={() => beber(500)} style={estilos.flex} />
+              <BotaoHeroi
+                rotulo="Outro"
+                acessivel="Outra quantidade de água"
+                secundario
+                onPress={() => router.navigate('/agua')}
+                style={estilos.flex}
               />
-              <ThemedText type="small" themeColor="textSecondary" style={estilos.direita}>
-                P {formatarInteiro(resumo.comida.proteina_g)} g · C {formatarInteiro(resumo.comida.carbo_g)} g
-                {'\n'}G {formatarInteiro(resumo.comida.gordura_g)} g
-              </ThemedText>
             </View>
-            {resumo.metaKcal ? (
-              <BarraProgresso fracao={resumo.comida.kcal / resumo.metaKcal} cor="comida" />
-            ) : null}
-            <Botao rotulo="Registrar refeição" cor="comida" onPress={() => router.navigate('/comida')} />
-          </Cartao>
+          </Heroi>
 
-          <Cartao titulo="Peso">
-            {resumo.pesagem ? (
-              <View style={estilos.linha}>
-                <Destaque
-                  valor={`${formatarDecimal(resumo.pesagem.kg)} kg`}
-                  rotulo={
-                    resumo.pesagem.data_hora.startsWith(chaveDia())
-                      ? `Hoje às ${formatarHora(resumo.pesagem.data_hora)}`
-                      : 'Última pesagem'
-                  }
-                  cor="peso"
-                />
-                {resumo.tendencia !== null ? (
-                  <ThemedText type="small" themeColor="textSecondary" style={estilos.direita}>
-                    {resumo.tendencia > 0 ? '+' : ''}
-                    {formatarDecimal(resumo.tendencia)} kg{'\n'}na semana
-                  </ThemedText>
-                ) : null}
-              </View>
-            ) : (
-              <ThemedText type="small" themeColor="textSecondary">
-                Nenhuma pesagem ainda.
-              </ThemedText>
-            )}
-            <Botao rotulo="Registrar peso" cor="peso" onPress={() => router.navigate('/peso')} />
-          </Cartao>
-
-          {sequencias.length > 0 ? (
-            <CartaoSequencias sequencias={[...sequencias, ...sequenciasHc]} />
-          ) : null}
-
-          {saude ? (
-            <Cartao titulo="Saúde">
-              <View style={estilos.linha}>
-                {saude.passos !== null ? (
-                  <Destaque
-                    valor={formatarInteiro(saude.passos)}
-                    rotulo={`passos de ${formatarInteiro(saude.metaPassos)}`}
-                    cor="primary"
-                  />
-                ) : null}
-                <ThemedText type="small" themeColor="textSecondary" style={estilos.direita}>
-                  {saude.sono
-                    ? `Dormiu ${formatarDuracao(saude.sono.minutos)}\nesta noite`
-                    : 'Sem sono\nregistrado hoje'}
-                </ThemedText>
-              </View>
-              {saude.passos !== null ? (
-                <BarraProgresso fracao={saude.passos / saude.metaPassos} cor="primary" />
-              ) : null}
-              <Botao
-                rotulo="Ver passos, sono e batimentos"
-                variante="secundario"
+          <Grupo titulo="Seu dia">
+            <Linha
+              icone={{ ios: 'fork.knife', android: 'restaurant' }}
+              cor="comida"
+              titulo="Comida"
+              valor={
+                resumo.comida.kcal === 0
+                  ? 'Nada ainda'
+                  : `${formatarInteiro(resumo.comida.kcal)} kcal`
+              }
+              detalhe={
+                resumo.metaKcal && resumo.comida.kcal > 0
+                  ? `de ${formatarInteiro(resumo.metaKcal)} kcal`
+                  : undefined
+              }
+              onPress={() => router.navigate('/comida')}
+            />
+            <Linha
+              icone={{ ios: 'scalemass', android: 'monitor_weight' }}
+              cor="peso"
+              titulo="Peso"
+              valor={resumo.pesagem ? `${formatarDecimal(resumo.pesagem.kg)} kg` : 'Sem pesagem'}
+              detalhe={
+                resumo.tendencia !== null
+                  ? `${resumo.tendencia > 0 ? '+' : ''}${formatarDecimal(resumo.tendencia)} kg na semana`
+                  : undefined
+              }
+              onPress={() => router.navigate('/peso')}
+            />
+            {saude && saude.passos !== null ? (
+              <Linha
+                icone={{ ios: 'figure.walk', android: 'directions_walk' }}
+                cor="primary"
+                titulo="Passos"
+                valor={formatarInteiro(saude.passos)}
+                detalhe={
+                  saude.passos >= saude.metaPassos
+                    ? 'Meta batida'
+                    : `Meta: ${formatarInteiro(saude.metaPassos)}`
+                }
                 onPress={() => router.navigate('/saude')}
               />
-            </Cartao>
+            ) : null}
+            {saude && saude.sono ? (
+              <Linha
+                icone={{ ios: 'bed.double.fill', android: 'bedtime' }}
+                cor="peso"
+                titulo="Sono"
+                valor={formatarDuracao(saude.sono.minutos)}
+                detalhe="Esta noite"
+                onPress={() => router.navigate('/saude')}
+              />
+            ) : null}
+          </Grupo>
+
+          {todas.length > 0 ? (
+            <Grupo>
+              <Linha
+                icone={{ ios: 'flame.fill', android: 'local_fire_department' }}
+                cor="comida"
+                titulo="Sequências"
+                detalhe={resumoSequencias(todas)}
+                onPress={() => router.navigate('/sequencias')}
+              />
+            </Grupo>
           ) : null}
         </>
       ) : null}
@@ -235,8 +251,6 @@ export default function TelaHoje() {
 }
 
 const estilos = StyleSheet.create({
-  linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  botoes: { flexDirection: 'row', gap: Spacing.two },
+  botoes: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.one },
   flex: { flex: 1 },
-  direita: { textAlign: 'right' },
 });

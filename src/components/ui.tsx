@@ -21,7 +21,13 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import {
+  BottomTabInset,
+  MaxContentWidth,
+  Radius,
+  Spacing,
+  type ThemeColor,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -52,7 +58,10 @@ export function BotaoIcone({
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       hitSlop={4}
-      style={({ pressed }) => [estilos.botaoIcone, pressed && { backgroundColor: tema.backgroundElement }]}>
+      style={({ pressed }) => [
+        estilos.botaoIcone,
+        pressed && { backgroundColor: tema.backgroundElement },
+      ]}>
       <SymbolView name={icone} size={26} tintColor={tema.text} />
     </Pressable>
   );
@@ -150,15 +159,10 @@ export function Cartao({
 }) {
   const tema = useTheme();
   return (
-    <View
-      style={[
-        estilos.cartao,
-        { backgroundColor: tema.backgroundElement, borderColor: tema.border },
-        style,
-      ]}>
+    <View style={[estilos.cartao, { backgroundColor: tema.backgroundElement }, style]}>
       {titulo || acao ? (
         <View style={estilos.cartaoCabecalho}>
-          {titulo ? <ThemedText type="smallBold">{titulo}</ThemedText> : <View />}
+          {titulo ? <ThemedText style={estilos.cartaoTitulo}>{titulo}</ThemedText> : <View />}
           {acao}
         </View>
       ) : null}
@@ -216,7 +220,8 @@ export function Botao({
         { backgroundColor: fundo, opacity: desabilitado ? 0.4 : pressed ? 0.75 : 1 },
         style,
       ]}>
-      <ThemedText type="smallBold" style={{ color: corTexto }}>
+      <ThemedText
+        style={[estilos.botaoTexto, compacto && estilos.botaoTextoCompacto, { color: corTexto }]}>
         {rotulo}
       </ThemedText>
     </Pressable>
@@ -246,6 +251,7 @@ export function Campo({
         style={[
           estilos.campo,
           { color: tema.text, borderColor: tema.border, backgroundColor: tema.background },
+          props.editable === false && { opacity: 0.6 },
         ]}
       />
     </View>
@@ -315,6 +321,224 @@ export function Segmentos<T extends string>({
   );
 }
 
+/**
+ * Painel azul da identidade do Pulso (o mesmo azul da abertura). Um por tela, no topo,
+ * para o que importa agora. Texto e botões dentro dele usam as cores "onHeroi".
+ */
+export function Heroi({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const tema = useTheme();
+  return (
+    <View
+      style={[
+        estilos.heroi,
+        {
+          backgroundColor: tema.heroiBase,
+          experimental_backgroundImage: `linear-gradient(170deg, ${tema.heroiTopo}, ${tema.heroiBase})`,
+        },
+        style,
+      ]}>
+      {children}
+    </View>
+  );
+}
+
+/** Botão para dentro do Heroi: branco (principal) ou translúcido (secundário). */
+export function BotaoHeroi({
+  rotulo,
+  onPress,
+  secundario,
+  style,
+  acessivel,
+}: {
+  rotulo: string;
+  onPress: () => void;
+  secundario?: boolean;
+  style?: StyleProp<ViewStyle>;
+  /** Rótulo falado, quando o visível é curto demais (ex.: "+250") */
+  acessivel?: string;
+}) {
+  const tema = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={acessivel ?? rotulo}
+      onPress={onPress}
+      style={({ pressed }) => [
+        estilos.botao,
+        {
+          backgroundColor: secundario ? 'rgba(255,255,255,0.18)' : '#FFFFFF',
+          opacity: pressed ? 0.8 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        },
+        style,
+      ]}>
+      <ThemedText
+        style={[estilos.botaoTexto, { color: secundario ? tema.onHeroi : tema.heroiBase }]}>
+        {rotulo}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+/** Número grande do Heroi, com complemento menor ao lado (ex.: "700 ml  de 2,0 L"). */
+export function NumeroHeroi({
+  valor,
+  complemento,
+  acessivel,
+}: {
+  valor: string;
+  complemento?: string;
+  acessivel?: string;
+}) {
+  const tema = useTheme();
+  return (
+    <ThemedText
+      style={[estilos.heroiValor, { color: tema.onHeroi }]}
+      accessibilityLabel={acessivel ?? [valor, complemento].filter(Boolean).join(' ')}>
+      {valor}
+      {complemento ? (
+        <ThemedText style={[estilos.heroiComplemento, { color: tema.onHeroiSuave }]}>
+          {'  '}
+          {complemento}
+        </ThemedText>
+      ) : null}
+    </ThemedText>
+  );
+}
+
+/** Linha de texto pequeno do Heroi: rótulo à esquerda e situação à direita. */
+export function RotulosHeroi({ esquerda, direita }: { esquerda: string; direita?: string }) {
+  const tema = useTheme();
+  return (
+    <View style={estilos.heroiRotulos}>
+      <ThemedText style={[estilos.heroiRotulo, { color: tema.onHeroiSuave }]}>
+        {esquerda}
+      </ThemedText>
+      {direita ? (
+        <ThemedText style={[estilos.heroiRotulo, { color: tema.onHeroiSuave }]}>
+          {direita}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
+/** Barra de progresso branca sobre o azul do Heroi. */
+export function NivelHeroi({ fracao }: { fracao: number }) {
+  const f = Math.max(0, Math.min(1, fracao));
+  return (
+    <View style={estilos.heroiTrilho}>
+      <View style={[estilos.heroiNivel, { width: `${f * 100}%` }]} />
+    </View>
+  );
+}
+
+/** Campo de texto branco para dentro do Heroi. */
+export function CampoHeroi(props: TextInputProps) {
+  const tema = useTheme();
+  return (
+    <TextInput
+      placeholderTextColor="rgba(14,23,38,0.45)"
+      {...props}
+      onFocus={(e) => {
+        props.onFocus?.(e);
+        if (Keyboard.isVisible()) mostrarCampoFocado();
+      }}
+      style={[estilos.campo, estilos.campoHeroi, { color: tema.heroiBase }, props.style]}
+    />
+  );
+}
+
+/** Lista agrupada (superfície branca com linhas separadas por fio fino). */
+export function Grupo({ children, titulo }: { children: ReactNode; titulo?: string }) {
+  const tema = useTheme();
+  const itens = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
+  return (
+    <View style={{ gap: Spacing.two }}>
+      {titulo ? (
+        <ThemedText style={[estilos.cartaoTitulo, { paddingHorizontal: Spacing.one }]}>
+          {titulo}
+        </ThemedText>
+      ) : null}
+      <View style={[estilos.grupo, { backgroundColor: tema.backgroundElement }]}>
+        {itens.map((item, i) => (
+          <View key={i}>
+            {i > 0 ? <View style={[estilos.divisor, { backgroundColor: tema.border }]} /> : null}
+            {item}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Linha de lista: ícone colorido, título, detalhe opcional, valor à direita e seta.
+ * Com `onPress`, abre mais detalhes (o padrão para "mais a um toque").
+ */
+export function Linha({
+  icone,
+  cor = 'primary',
+  titulo,
+  detalhe,
+  valor,
+  onPress,
+  acessivel,
+  seta = true,
+}: {
+  icone: SymbolViewProps['name'];
+  cor?: ThemeColor;
+  titulo: string;
+  detalhe?: string;
+  valor?: string;
+  onPress?: () => void;
+  acessivel?: string;
+  /** Seta à direita quando a linha abre outra tela (padrão); desligue para ações na própria linha */
+  seta?: boolean;
+}) {
+  const tema = useTheme();
+  const conteudo = (
+    <>
+      <View style={[estilos.linhaIcone, { backgroundColor: tema[cor] }]}>
+        <SymbolView name={icone} size={18} tintColor="#FFFFFF" />
+      </View>
+      <View style={estilos.linhaTexto}>
+        <ThemedText>{titulo}</ThemedText>
+        {detalhe ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+            {detalhe}
+          </ThemedText>
+        ) : null}
+      </View>
+      {valor ? (
+        <ThemedText themeColor="textSecondary" style={estilos.linhaValor}>
+          {valor}
+        </ThemedText>
+      ) : null}
+      {onPress && seta ? (
+        <SymbolView
+          name={{ ios: 'chevron.right', android: 'chevron_right' }}
+          size={20}
+          tintColor={tema.textSecondary}
+        />
+      ) : null}
+    </>
+  );
+  if (!onPress) return <View style={estilos.linha}>{conteudo}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={acessivel ?? [titulo, valor, detalhe].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={({ pressed }) => [
+        estilos.linha,
+        pressed && { backgroundColor: tema.backgroundSelected },
+      ]}>
+      {conteudo}
+    </Pressable>
+  );
+}
+
 export function Vazio({ texto }: { texto: string }) {
   return (
     <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
@@ -342,13 +566,62 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titulo: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+  titulo: { fontSize: 32, lineHeight: 39, fontWeight: 700, letterSpacing: -0.4 },
   cartao: {
     borderRadius: Radius.medio,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: Spacing.three,
     gap: Spacing.three,
   },
+  cartaoTitulo: { fontSize: 17, lineHeight: 22, fontWeight: 600 },
+  heroi: {
+    borderRadius: Radius.grande,
+    padding: Spacing.four,
+    gap: Spacing.three,
+    overflow: 'hidden',
+  },
+  heroiValor: {
+    fontSize: 48,
+    lineHeight: 54,
+    fontWeight: 700,
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+  },
+  heroiComplemento: { fontSize: 18, lineHeight: 24, fontWeight: 500, letterSpacing: 0 },
+  heroiRotulos: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
+  heroiRotulo: { fontSize: 15, lineHeight: 20, fontWeight: 600, flexShrink: 1 },
+  heroiTrilho: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    overflow: 'hidden',
+  },
+  heroiNivel: { height: '100%', borderRadius: 5, backgroundColor: '#FFFFFF' },
+  campoHeroi: {
+    flex: 1,
+    borderWidth: 0,
+    backgroundColor: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '500',
+  },
+  grupo: { borderRadius: Radius.medio, overflow: 'hidden' },
+  divisor: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
+  linha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 60,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    gap: Spacing.three,
+  },
+  linhaIcone: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  linhaTexto: { flex: 1, gap: 1 },
+  linhaValor: { fontVariant: ['tabular-nums'] },
   cartaoCabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   botao: {
     minHeight: 48,
@@ -358,6 +631,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   botaoCompacto: { minHeight: 44, paddingHorizontal: Spacing.two },
+  botaoTexto: { fontSize: 16, lineHeight: 21, fontWeight: 600 },
+  botaoTextoCompacto: { fontSize: 14, lineHeight: 19 },
   campo: {
     minHeight: 48,
     borderWidth: 1,
@@ -365,9 +640,15 @@ const estilos = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     fontSize: 16,
   },
-  destaque: { fontSize: 32, lineHeight: 38, fontWeight: 700 },
-  trilho: { height: 10, borderRadius: 5, overflow: 'hidden' },
-  preenchido: { height: '100%', borderRadius: 5 },
+  destaque: {
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: 700,
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  trilho: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  preenchido: { height: '100%', borderRadius: 4 },
   segmentos: { flexDirection: 'row', borderRadius: Radius.pequeno, padding: 3 },
   segmento: {
     flex: 1,

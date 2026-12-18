@@ -36,13 +36,17 @@ Gere o APK novo e instale por cima, do mesmo jeito. Os dados continuam, desde qu
 src/
   app/(abas)/       rotas das abas (Hoje, Água, Comida, Peso, Saúde)
   app/ajustes.tsx   Ajustes, aberto pela engrenagem da tela Hoje
-  components/ui.tsx componentes compartilhados (Tela, Cartao, Botao, Campo...)
+  app/sequencias.tsx  sequências completas, abertas pela tela Hoje
+  app/detalhes/     telas de detalhe (histórico, copos, lembretes, evolução, saúde)
+  components/abertura.tsx  abertura azul com o logo, ao abrir o app
+  components/ui.tsx componentes compartilhados (Tela, Heroi, Grupo, Linha, Cartao, Botao...)
   db/               migrações e acesso ao perfil/lembretes
   features/agua/    módulo de água (dados + tela)
   features/peso/    módulo de peso (dados + tela)
   features/alimentacao/ refeições, estimativa pelo Gemini e histórico
   features/saude/   leitura do Health Connect e tela Saúde
   lib/              datas, números, notificações, backup
+scripts/gerar-logo.py  gera o ícone, a abertura e o logo (precisa do Pillow)
 ```
 
 ## Roteiro
@@ -53,6 +57,7 @@ src/
 4. ✅ Strava (caminhada e bike), pelo Health Connect
 5. ✅ APK para instalar nos celulares
 6. ✅ Metas e sequências (água, comida, peso, passos e exercício por semana)
-7. Depois: login e nuvem, iPhone, widget
+7. ✅ Visual novo: logo do Pulso, telas mais limpas e detalhes a um toque
+8. Depois: login e nuvem, iPhone, widget
 
 Veja também [DECISOES.md](DECISOES.md).

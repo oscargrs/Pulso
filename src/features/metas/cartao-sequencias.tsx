@@ -26,7 +26,15 @@ const DESTINO: Record<IdMeta, Href> = {
 };
 
 /** Uma bolinha por período: cheia = meta cumprida; tracejada = hoje, ainda dá tempo. */
-function Bolinhas({ ultimos, cor, feitoAgora }: { ultimos: boolean[]; cor: string; feitoAgora: boolean }) {
+function Bolinhas({
+  ultimos,
+  cor,
+  feitoAgora,
+}: {
+  ultimos: boolean[];
+  cor: string;
+  feitoAgora: boolean;
+}) {
   const tema = useTheme();
   return (
     <View style={estilos.bolinhas}>
@@ -107,14 +115,27 @@ function Linha({ s }: { s: Sequencia }) {
  * Sequências de cada meta. As bolinhas mostram os últimos 7 dias (ou 7 semanas, no exercício),
  * terminando em hoje.
  */
-export function CartaoSequencias({ sequencias }: { sequencias: Sequencia[] }) {
+export function CartaoSequencias({
+  sequencias,
+  titulo = 'Sequências',
+}: {
+  sequencias: Sequencia[];
+  /** Some quando a tela já tem o mesmo título */
+  titulo?: string;
+}) {
   const tema = useTheme();
   return (
-    <Cartao titulo="Sequências">
+    <Cartao titulo={titulo || undefined}>
       {sequencias.map((s, i) => (
         <View
           key={s.id}
-          style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tema.border, paddingTop: Spacing.three }}>
+          style={
+            i > 0 && {
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: tema.border,
+              paddingTop: Spacing.three,
+            }
+          }>
           <Linha s={s} />
         </View>
       ))}

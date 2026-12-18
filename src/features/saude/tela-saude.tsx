@@ -1,10 +1,25 @@
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Cartao, Segmentos, Tela } from '@/components/ui';
+import {
+  Botao,
+  Cartao,
+  Grupo,
+  Heroi,
+  Linha,
+  NivelHeroi,
+  NumeroHeroi,
+  RotulosHeroi,
+  Segmentos,
+  Tela,
+} from '@/components/ui';
+import type { ThemeColor } from '@/constants/theme';
+import { chaveDia } from '@/lib/datas';
+import { formatarInteiro } from '@/lib/numeros';
+import type { SymbolViewProps } from 'expo-symbols';
 
 import { atividadesRecentes, type Atividade } from './atividades';
 import { CartaoAtividades } from './cartao-atividades';
@@ -22,6 +37,7 @@ import {
   abrirConfiguracoes,
   batimentosPorDia,
   disponibilidade,
+  formatarDuracao,
   passosPorDia,
   pedirPermissoes,
   sonoPorNoite,
@@ -86,7 +102,82 @@ async function lerTudo(db: SQLiteDatabase): Promise<Estado> {
   return { fase: 'pronto', liberados, meta, passos, sono, batimentos, atividades };
 }
 
-export default function TelaSaude() {
+export type DetalheSaude = 'passos' | 'atividades' | 'sono' | 'batimentos';
+
+export const TITULOS_DETALHE: Record<DetalheSaude, string> = {
+  passos: 'Passos',
+  atividades: 'Atividades',
+  sono: 'Sono',
+  batimentos: 'Batimentos',
+};
+
+type Pronto = Extract<Estado, { fase: 'pronto' }>;
+
+const TIPO_DO_DETALHE: Record<DetalheSaude, TipoDado> = {
+  passos: 'Steps',
+  atividades: 'ExerciseSession',
+  sono: 'SleepSession',
+  batimentos: 'HeartRate',
+};
+
+const ICONES: Record<DetalheSaude, { icone: SymbolViewProps['name']; cor: ThemeColor }> = {
+  passos: { icone: { ios: 'figure.walk', android: 'directions_walk' }, cor: 'primary' },
+  atividades: { icone: { ios: 'figure.run', android: 'directions_run' }, cor: 'sucesso' },
+  sono: { icone: { ios: 'bed.double.fill', android: 'bedtime' }, cor: 'peso' },
+  batimentos: { icone: { ios: 'heart.fill', android: 'favorite' }, cor: 'perigo' },
+};
+
+/** Valor e detalhe curtos de cada linha do resumo */
+function resumoDe(
+  d: DetalheSaude,
+  e: Pronto
+): { valor?: string; detalhe?: string } | 'sem-permissao' | 'erro' {
+  if (!e.liberados.has(TIPO_DO_DETALHE[d])) return 'sem-permissao';
+  if (d === 'passos') {
+    if (!e.passos) return 'erro';
+    const semana = e.passos.slice(-7);
+    const media = semana.length ? semana.reduce((s, p) => s + p.passos, 0) / semana.length : 0;
+    return { valor: formatarInteiro(Math.round(media)), detalhe: 'Média dos últimos 7 dias' };
+  }
+  if (d === 'atividades') {
+    if (!e.atividades) return 'erro';
+    const limite = Date.now() - 7 * 86400000;
+    const semana = e.atividades.filter((a) => a.inicio.getTime() >= limite);
+    const minutos = semana.reduce((s, a) => s + a.minutos, 0);
+    if (semana.length === 0) return { detalhe: 'Nenhuma nos últimos 7 dias' };
+    return {
+      valor: formatarDuracao(minutos),
+      detalhe: `${semana.length} ${semana.length === 1 ? 'atividade' : 'atividades'} em 7 dias`,
+    };
+  }
+  if (d === 'sono') {
+    if (!e.sono) return 'erro';
+    const ultima = e.sono.at(-1);
+    if (!ultima) return { detalhe: 'Nenhuma noite registrada' };
+    return {
+      valor: formatarDuracao(ultima.minutos),
+      detalhe: ultima.dia === chaveDia() ? 'Esta noite' : 'Última noite registrada',
+    };
+  }
+  if (!e.batimentos) return 'erro';
+  const ultimo = [...e.batimentos].reverse().find((b) => b.media !== null);
+  if (!ultimo || ultimo.media === null) return { detalhe: 'Sem medições recentes' };
+  return {
+    valor: `${Math.round(ultimo.media)} bpm`,
+    detalhe:
+      ultimo.repouso !== null
+        ? `Repouso: ${Math.round(ultimo.repouso)} bpm`
+        : ultimo.dia === chaveDia()
+          ? 'Média de hoje'
+          : 'Média do último dia',
+  };
+}
+
+/**
+ * Saúde (Health Connect). Sem `detalhe`, mostra o resumo: passos de hoje no painel azul e
+ * uma linha por dado. Com `detalhe`, mostra os gráficos só daquele dado.
+ */
+export default function TelaSaude({ detalhe }: { detalhe?: DetalheSaude }) {
   const db = useSQLiteContext();
   const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
   const [periodo, setPeriodo] = useState<Periodo>('semana');
@@ -150,8 +241,9 @@ export default function TelaSaude() {
 
   return (
     <Tela
-      titulo="Saúde"
-      subtitulo="Dados do Health Connect"
+      titulo={detalhe ? TITULOS_DETALHE[detalhe] : 'Saúde'}
+      subtitulo={detalhe ? undefined : 'Do relógio e da pulseira, pelo Health Connect'}
+      voltar={Boolean(detalhe)}
       carregando={estado.fase === 'carregando'}>
       {avisoCartao}
 
@@ -172,7 +264,42 @@ export default function TelaSaude() {
         <ConectarHealthConnect onConectar={liberar} onAbrir={abrirHealthConnect} />
       ) : null}
 
-      {estado.fase === 'pronto' ? (
+      {estado.fase === 'pronto' && !detalhe ? (
+        <>
+          {estado.liberados.has('Steps') && estado.passos ? (
+            <HeroiPassos passos={estado.passos} meta={estado.meta} />
+          ) : null}
+          <Grupo>
+            {(Object.keys(TITULOS_DETALHE) as DetalheSaude[]).map((d) => {
+              const r = resumoDe(d, estado);
+              return (
+                <Linha
+                  key={d}
+                  icone={ICONES[d].icone}
+                  cor={ICONES[d].cor}
+                  titulo={TITULOS_DETALHE[d]}
+                  valor={typeof r === 'object' ? r.valor : undefined}
+                  detalhe={
+                    r === 'sem-permissao'
+                      ? 'Toque para liberar'
+                      : r === 'erro'
+                        ? 'Não deu para ler agora'
+                        : r.detalhe
+                  }
+                  onPress={
+                    r === 'sem-permissao'
+                      ? () => void liberar()
+                      : () => router.navigate({ pathname: '/detalhes/saude', params: { tipo: d } })
+                  }
+                />
+              );
+            })}
+          </Grupo>
+          <Botao rotulo="Abrir Health Connect" variante="texto" onPress={abrirHealthConnect} />
+        </>
+      ) : null}
+
+      {estado.fase === 'pronto' && detalhe ? (
         <>
           <Segmentos<Periodo>
             opcoes={[
@@ -182,58 +309,87 @@ export default function TelaSaude() {
             valor={periodo}
             onChange={setPeriodo}
           />
-
-          {!estado.liberados.has('Steps') ? (
-            <CartaoSemPermissao titulo="Passos" tipo="Steps" onLiberar={liberar} />
-          ) : estado.passos === null ? (
-            <ErroLeitura titulo="Passos" oQue="os passos" />
-          ) : (
+          {detalhe === 'passos' ? (
             <>
-              <CartaoPassos
-                passos={estado.passos}
-                dias={dias}
-                meta={estado.meta}
-                temDistancia={estado.liberados.has('Distance')}
-                onLiberar={liberar}
-              />
-              {estado.passos.some((p) => p.passos > 0) ? (
-                <CartaoPassosSemana passos={estado.passos} />
-              ) : null}
+              {!estado.liberados.has('Steps') ? (
+                <CartaoSemPermissao titulo="Passos" tipo="Steps" onLiberar={liberar} />
+              ) : estado.passos === null ? (
+                <ErroLeitura titulo="Passos" oQue="os passos" />
+              ) : (
+                <>
+                  <CartaoPassos
+                    passos={estado.passos}
+                    dias={dias}
+                    meta={estado.meta}
+                    temDistancia={estado.liberados.has('Distance')}
+                    onLiberar={liberar}
+                  />
+                  {estado.passos.some((p) => p.passos > 0) ? (
+                    <CartaoPassosSemana passos={estado.passos} />
+                  ) : null}
+                </>
+              )}
             </>
-          )}
-
-          {!estado.liberados.has('ExerciseSession') ? (
-            <CartaoSemPermissao titulo="Atividades" tipo="ExerciseSession" onLiberar={liberar} />
-          ) : estado.atividades === null ? (
-            <ErroLeitura titulo="Atividades" oQue="as atividades" />
-          ) : (
-            <CartaoAtividades atividades={estado.atividades} dias={dias} />
-          )}
-
-          {!estado.liberados.has('SleepSession') ? (
-            <CartaoSemPermissao titulo="Sono" tipo="SleepSession" onLiberar={liberar} />
-          ) : estado.sono === null ? (
-            <ErroLeitura titulo="Sono" oQue="o sono" />
-          ) : (
-            <CartaoSono noites={estado.sono} dias={dias} />
-          )}
-
-          {!estado.liberados.has('HeartRate') ? (
-            <CartaoSemPermissao titulo="Batimentos" tipo="HeartRate" onLiberar={liberar} />
-          ) : estado.batimentos === null ? (
-            <ErroLeitura titulo="Batimentos" oQue="os batimentos" />
-          ) : (
-            <CartaoBatimentos
-              batimentos={estado.batimentos}
-              dias={dias}
-              temRepouso={estado.liberados.has('RestingHeartRate')}
-              onLiberar={liberar}
-            />
-          )}
-
-          <Botao rotulo="Abrir Health Connect" variante="texto" onPress={abrirHealthConnect} />
+          ) : null}
+          {detalhe === 'atividades' ? (
+            <>
+              {!estado.liberados.has('ExerciseSession') ? (
+                <CartaoSemPermissao
+                  titulo="Atividades"
+                  tipo="ExerciseSession"
+                  onLiberar={liberar}
+                />
+              ) : estado.atividades === null ? (
+                <ErroLeitura titulo="Atividades" oQue="as atividades" />
+              ) : (
+                <CartaoAtividades atividades={estado.atividades} dias={dias} />
+              )}
+            </>
+          ) : null}
+          {detalhe === 'sono' ? (
+            <>
+              {!estado.liberados.has('SleepSession') ? (
+                <CartaoSemPermissao titulo="Sono" tipo="SleepSession" onLiberar={liberar} />
+              ) : estado.sono === null ? (
+                <ErroLeitura titulo="Sono" oQue="o sono" />
+              ) : (
+                <CartaoSono noites={estado.sono} dias={dias} />
+              )}
+            </>
+          ) : null}
+          {detalhe === 'batimentos' ? (
+            <>
+              {!estado.liberados.has('HeartRate') ? (
+                <CartaoSemPermissao titulo="Batimentos" tipo="HeartRate" onLiberar={liberar} />
+              ) : estado.batimentos === null ? (
+                <ErroLeitura titulo="Batimentos" oQue="os batimentos" />
+              ) : (
+                <CartaoBatimentos
+                  batimentos={estado.batimentos}
+                  dias={dias}
+                  temRepouso={estado.liberados.has('RestingHeartRate')}
+                  onLiberar={liberar}
+                />
+              )}
+            </>
+          ) : null}
         </>
       ) : null}
     </Tela>
+  );
+}
+
+function HeroiPassos({ passos, meta }: { passos: PassosDia[]; meta: number }) {
+  const hoje = passos.find((p) => p.dia === chaveDia())?.passos ?? 0;
+  const falta = Math.max(0, meta - hoje);
+  return (
+    <Heroi>
+      <RotulosHeroi
+        esquerda="Passos hoje"
+        direita={falta === 0 ? 'Meta batida' : `Faltam ${formatarInteiro(falta)}`}
+      />
+      <NumeroHeroi valor={formatarInteiro(hoje)} complemento={`de ${formatarInteiro(meta)}`} />
+      <NivelHeroi fracao={meta > 0 ? hoje / meta : 0} />
+    </Heroi>
   );
 }

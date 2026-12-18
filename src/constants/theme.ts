@@ -2,36 +2,51 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/**
+ * Cores do Pulso. A identidade vem do azul da abertura (#208AEF): o painel azul da tela
+ * Hoje e o azul de ação usam a mesma família. O fundo é um cinza levemente azulado, com
+ * superfícies brancas por cima (grupos, como nos apps da Apple). Cores dos módulos
+ * (água, comida, peso) só aparecem onde dizem algo.
+ */
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#F7F8FA',
+    text: '#0E1726',
+    background: '#F2F4F8',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E6E8EC',
-    textSecondary: '#5F6670',
-    border: '#E1E4E8',
-    primary: '#2563EB',
+    backgroundSelected: '#E7EBF2',
+    textSecondary: '#5A6476',
+    border: '#E2E7EF',
+    primary: '#1570DC',
     onPrimary: '#FFFFFF',
-    agua: '#0EA5E9',
-    peso: '#8B5CF6',
-    comida: '#EA580C',
+    /** Painel azul (degradê do topo à base) e o texto sobre ele */
+    heroiTopo: '#2386F0',
+    heroiBase: '#0A5EC4',
+    onHeroi: '#FFFFFF',
+    onHeroiSuave: 'rgba(255,255,255,0.82)',
+    agua: '#0A7FD1',
+    peso: '#7A4DE8',
+    comida: '#D9560B',
     proteina: '#DC2626',
     carbo: '#CA8A04',
     gordura: '#2563EB',
-    sucesso: '#16A34A',
-    perigo: '#DC2626',
+    sucesso: '#16803C',
+    perigo: '#D42A2A',
   },
   dark: {
-    text: '#F2F4F7',
-    background: '#0B0D10',
-    backgroundElement: '#171A1F',
-    backgroundSelected: '#262A31',
-    textSecondary: '#A3AAB4',
-    border: '#2A2F37',
-    primary: '#60A5FA',
-    onPrimary: '#0B0D10',
-    agua: '#38BDF8',
-    peso: '#A78BFA',
+    text: '#EEF2F8',
+    background: '#0A0D12',
+    backgroundElement: '#161A22',
+    backgroundSelected: '#252B36',
+    textSecondary: '#9CA6B5',
+    border: '#262C37',
+    primary: '#5AA9FF',
+    onPrimary: '#06121F',
+    heroiTopo: '#1E78DC',
+    heroiBase: '#0B4FA6',
+    onHeroi: '#FFFFFF',
+    onHeroiSuave: 'rgba(255,255,255,0.8)',
+    agua: '#45B4F5',
+    peso: '#A88BFA',
     comida: '#FB923C',
     proteina: '#F87171',
     carbo: '#FACC15',
@@ -64,7 +79,7 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const Radius = { pequeno: 10, medio: 16, grande: 24 } as const;
+export const Radius = { pequeno: 12, medio: 16, grande: 20 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
