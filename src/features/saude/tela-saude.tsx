@@ -6,6 +6,8 @@ import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Cartao, Segmentos, Tela } from '@/components/ui';
 
+import { atividadesRecentes, type Atividade } from './atividades';
+import { CartaoAtividades } from './cartao-atividades';
 import { CartaoBatimentos } from './cartao-batimentos';
 import { CartaoPassos, CartaoPassosSemana } from './cartao-passos';
 import { CartaoSono } from './cartao-sono';
@@ -37,7 +39,7 @@ const DIAS_PERIODO: Record<Periodo, number> = { semana: 7, mes: 30 };
 /** 8 semanas de passos, para a análise por dia da semana; os gráficos usam o final */
 const DIAS_PASSOS = 56;
 const DIAS_HISTORICO = 30;
-const PRINCIPAIS: TipoDado[] = ['Steps', 'SleepSession', 'HeartRate'];
+const PRINCIPAIS: TipoDado[] = ['Steps', 'SleepSession', 'HeartRate', 'ExerciseSession'];
 
 const LOJA_HEALTH_CONNECT = 'market://details?id=com.google.android.apps.healthdata';
 
@@ -55,6 +57,7 @@ type Estado =
       passos: PassosDia[] | null;
       sono: SonoNoite[] | null;
       batimentos: BatimentosDia[] | null;
+      atividades: Atividade[] | null;
     };
 
 async function tentar<T>(ler: () => Promise<T>): Promise<T | null> {
@@ -73,13 +76,14 @@ async function lerTudo(db: SQLiteDatabase): Promise<Estado> {
   if (!liberados) return { fase: 'erro' };
   if (!PRINCIPAIS.some((t) => liberados.has(t))) return { fase: 'sem-permissao' };
 
-  const [meta, passos, sono, batimentos] = await Promise.all([
+  const [meta, passos, sono, batimentos, atividades] = await Promise.all([
     lerMetaPassos(db).catch(() => META_PASSOS_PADRAO),
     tentar(() => passosPorDia(DIAS_PASSOS, liberados)),
     tentar(() => sonoPorNoite(DIAS_HISTORICO, liberados)),
     tentar(() => batimentosPorDia(DIAS_HISTORICO, liberados)),
+    tentar(() => atividadesRecentes(DIAS_PASSOS, liberados)),
   ]);
-  return { fase: 'pronto', liberados, meta, passos, sono, batimentos };
+  return { fase: 'pronto', liberados, meta, passos, sono, batimentos, atividades };
 }
 
 export default function TelaSaude() {
@@ -196,6 +200,14 @@ export default function TelaSaude() {
                 <CartaoPassosSemana passos={estado.passos} />
               ) : null}
             </>
+          )}
+
+          {!estado.liberados.has('ExerciseSession') ? (
+            <CartaoSemPermissao titulo="Atividades" tipo="ExerciseSession" onLiberar={liberar} />
+          ) : estado.atividades === null ? (
+            <ErroLeitura titulo="Atividades" oQue="as atividades" />
+          ) : (
+            <CartaoAtividades atividades={estado.atividades} dias={dias} />
           )}
 
           {!estado.liberados.has('SleepSession') ? (

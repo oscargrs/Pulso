@@ -91,3 +91,21 @@ Tomei estas decisões sozinho enquanto você estava fora. Todas podem ser trocad
 ## Testado e não testado
 - **Testado no emulador:** conectar e liberar as permissões, as telas vazias, e a aba Saúde, o cartão da tela Hoje e os Ajustes com 41 dias de dados de exemplo. Para inserir os dados usei uma tela temporária, compilada só na cópia de teste e apagada antes do commit; o app de verdade não pede permissão de escrita. O emulador ficou com esses dados de exemplo no Health Connect.
 - **Não testei com a Mi Band de verdade.** Primeiro teste no celular da sua mãe: no Mi Fitness (ou Zepp Life), ligar a sincronização com o Health Connect, depois abrir o Pulso → Saúde → Conectar.
+
+# Fase 4: Strava (18/12/2026)
+
+## Pelo Health Connect, não pela API do Strava
+- **A API do Strava ficou paga.** Desde junho de 2026 ela só funciona para quem tem a assinatura do Strava, bem acima do teto de R$10 por mês. Os termos novos também proíbem guardar as atividades por mais de 7 dias, e o Pulso guarda histórico.
+- **O app do Strava no Android já manda as atividades com GPS para o Health Connect** (tempo, distância e calorias), de graça. O Pulso já lê o Health Connect, então só passou a ler também os exercícios. Bônus: entram juntos os exercícios que a Mi Band ou o relógio registram.
+- **Para funcionar no celular:** no app do Strava, ligue o Health Connect (Configurações → Aplicativos e dispositivos → Health Connect). No Pulso, toque em "Liberar" no cartão Atividades da aba Saúde.
+- **Se um dia vocês assinarem o Strava**, dá para ligar a API direto. Mas, pelos termos, o app teria que apagar as atividades depois de 7 dias.
+
+## Como as atividades aparecem
+- **Caminhada** inclui trilha; **bike** inclui bike ergométrica; **corrida** inclui esteira; o resto vira "outro exercício".
+- **A distância e as calorias de cada atividade vêm só do app que a registrou.** Assim, os passos da pulseira no mesmo horário não somam na distância da pedalada do Strava.
+- **Treino gravado em dobro** (Strava e pulseira ao mesmo tempo, sobrepostos e do mesmo tipo) conta uma vez só, ficando o registro com mais distância.
+- **Cartão Atividades na aba Saúde:** tempo total, distância por tipo, minutos de exercício por dia (semana ou mês), os dias da semana em que você mais se exercita e os que você nunca se exercita, e a lista das recentes com o nome dado no Strava.
+
+## Testado e não testado
+- **Testado no emulador** com 20 atividades de exemplo (caminhadas, pedaladas e corridas): liberar a permissão, totais, gráfico, frase dos dias da semana e "Ver todas" no mês. A tela temporária usada para inserir os dados foi apagada antes do commit.
+- **Não testei com o Strava de verdade.** Não sei com certeza se o Strava grava as calorias como "ativas" ou "totais", então o Pulso lê as duas e usa a que vier. Também não sei se o nome da atividade vai junto; se não for, aparece só o tipo.

@@ -20,9 +20,26 @@ import {
 
 import { chaveDia, inicioDoDia, somarDias, ultimosDias } from '@/lib/datas';
 
-export type TipoDado = 'Steps' | 'Distance' | 'SleepSession' | 'HeartRate' | 'RestingHeartRate';
+export type TipoDado =
+  | 'Steps'
+  | 'Distance'
+  | 'SleepSession'
+  | 'HeartRate'
+  | 'RestingHeartRate'
+  | 'ExerciseSession'
+  | 'ActiveCaloriesBurned'
+  | 'TotalCaloriesBurned';
 
-const TIPOS: TipoDado[] = ['Steps', 'Distance', 'SleepSession', 'HeartRate', 'RestingHeartRate'];
+const TIPOS: TipoDado[] = [
+  'Steps',
+  'Distance',
+  'SleepSession',
+  'HeartRate',
+  'RestingHeartRate',
+  'ExerciseSession',
+  'ActiveCaloriesBurned',
+  'TotalCaloriesBurned',
+];
 
 const PERMISSOES: Permission[] = TIPOS.map((recordType) => ({ accessType: 'read', recordType }));
 
@@ -32,6 +49,9 @@ export const NOME_TIPO: Record<TipoDado, string> = {
   SleepSession: 'Sono',
   HeartRate: 'Batimentos',
   RestingHeartRate: 'Batimentos em repouso',
+  ExerciseSession: 'Exercícios',
+  ActiveCaloriesBurned: 'Calorias em atividade',
+  TotalCaloriesBurned: 'Calorias totais',
 };
 
 export type Disponibilidade = 'disponivel' | 'precisa-atualizar' | 'indisponivel';

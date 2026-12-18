@@ -368,7 +368,10 @@ const estilos = StyleSheet.create({
   flex: { flex: 1 },
 });
 
-const TODOS_OS_TIPOS = Object.keys(NOME_TIPO) as TipoDado[];
+// As calorias vão junto com os exercícios; não precisam de linha própria
+const TODOS_OS_TIPOS = (Object.keys(NOME_TIPO) as TipoDado[]).filter(
+  (t) => t !== 'ActiveCaloriesBurned' && t !== 'TotalCaloriesBurned'
+);
 
 /** Situação da conexão com o Health Connect, de onde vêm passos, sono e batimentos. */
 function CartaoHealthConnect() {
@@ -424,7 +427,7 @@ function CartaoHealthConnect() {
               </View>
             ))}
           </View>
-          {liberados.size < TODOS_OS_TIPOS.length ? (
+          {TODOS_OS_TIPOS.some((t) => !liberados.has(t)) ? (
             <Botao rotulo="Liberar leitura" onPress={conectar} />
           ) : null}
           <Botao rotulo="Abrir Health Connect" variante="texto" onPress={abrirConfiguracoes} />

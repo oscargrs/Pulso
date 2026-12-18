@@ -1,6 +1,6 @@
 # Pulso
 
-App Android de saúde para uso em casa: água, peso, alimentação com IA e dados da pulseira via Health Connect (passos, sono e batimentos). Nas próximas fases, atividades do Strava. Tudo fica salvo no próprio celular.
+App Android de saúde para uso em casa: água, peso, alimentação com IA e dados da pulseira via Health Connect (passos, sono, batimentos e exercícios, incluindo os do Strava). Tudo fica salvo no próprio celular.
 
 ## Rodar
 
@@ -33,7 +33,7 @@ src/
 1. ✅ Base, água, peso, tela Hoje, ajustes e backup
 2. ✅ Alimentação com IA (Gemini Flash)
 3. ✅ Health Connect (passos, sono, batimentos da Mi Band)
-4. Strava (caminhada e bike)
+4. ✅ Strava (caminhada e bike), pelo Health Connect
 5. Metas e sequências em todos os módulos
 6. Depois: login e nuvem, iPhone, widget
 
