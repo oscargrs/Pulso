@@ -109,3 +109,14 @@ Tomei estas decisões sozinho enquanto você estava fora. Todas podem ser trocad
 ## Testado e não testado
 - **Testado no emulador** com 20 atividades de exemplo (caminhadas, pedaladas e corridas): liberar a permissão, totais, gráfico, frase dos dias da semana e "Ver todas" no mês. A tela temporária usada para inserir os dados foi apagada antes do commit.
 - **Não testei com o Strava de verdade.** Não sei com certeza se o Strava grava as calorias como "ativas" ou "totais", então o Pulso lê as duas e usa a que vier. Também não sei se o nome da atividade vai junto; se não for, aparece só o tipo.
+
+# Fase 5: APK para os celulares (18/12/2026)
+
+- **APK instalado direto, sem Play Store.** Para três celulares da família, publicar na Play Store custaria US$ 25 (taxa única) e exigiria revisão a cada versão. Um APK mandado pelo WhatsApp resolve. O Android avisa que o app é "desconhecido"; é normal, porque não veio da loja.
+- **Gerado no próprio computador, sem EAS Build.** O EAS (o serviço de build da Expo) funciona, mas pede conta na Expo e tem fila no plano gratuito. O script `scripts\gerar-apk.ps1` gera o APK localmente em uns 10 minutos.
+- **Chave de assinatura própria, guardada fora do projeto** (`%USERPROFILE%\.pulso`): o arquivo `pulso-release.jks` e a senha em `assinatura.properties`. Ela não vai para o git.
+  - **Guarde uma cópia dessa pasta** (pen drive ou Drive pessoal). O Android só aceita instalar uma versão nova por cima se ela tiver a mesma assinatura. Sem a chave, seria preciso desinstalar, e desinstalar apaga os dados de água, peso e comida do celular.
+- **Só para processadores ARM** (arm64-v8a e armeabi-v7a), que são os de praticamente todos os celulares. Fica menor do que incluir também os processadores de emulador.
+- **Caminhos longos do Windows.** O projeto em `Documents\GitHub\pulso` passa do limite de 260 caracteres na compilação nativa. Por isso o script copia tudo para `C:\pb` e compila a parte em C++ em `C:\pc`. Se um dia você ativar os caminhos longos do Windows (registro `LongPathsEnabled`, precisa de administrador), essas cópias deixam de ser necessárias. Não ativei porque é uma configuração do sistema inteiro.
+- **A versão do app** vem de `app.json` (`expo.version`) e vai no nome do arquivo: `dist\Pulso-1.0.0.apk`. Para a próxima versão, aumente esse número e o `android.versionCode`.
+- **Testado:** o APK sai assinado com a chave do Pulso, para os dois tipos de processador ARM. Ele não roda no emulador do computador, que é x86 e não carrega bibliotecas ARM do React Native. Por isso testei uma variante x86 do mesmo build de release: o app abre sem o servidor de desenvolvimento, e água, peso, comida, a conexão com o Health Connect e as Atividades funcionam. **Ainda falta instalar num celular de verdade.**

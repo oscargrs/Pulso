@@ -42,8 +42,8 @@ export function ConectarHealthConnect({
   return (
     <Cartao titulo="Conectar">
       <ThemedText type="small">
-        O Pulso lê passos, sono e batimentos que o app da pulseira (Mi Fitness ou Zepp Life) manda
-        para o Health Connect. Os dados ficam só no celular.
+        O Pulso lê passos, sono, batimentos e exercícios que o app da pulseira (Mi Fitness ou Zepp
+        Life) e o Strava mandam para o Health Connect. Os dados ficam só no celular.
       </ThemedText>
       <Botao rotulo="Conectar ao Health Connect" onPress={onConectar} />
       <View style={estilos.secundario}>

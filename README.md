@@ -13,6 +13,23 @@ npx expo run:android   # compila o app de desenvolvimento e abre no emulador/cel
 
 Depois da primeira compilação, `npx expo start` basta para mudanças só em JS.
 
+## Gerar o APK para os celulares
+
+```powershell
+.\scripts\gerar-apk.ps1
+```
+
+O APK sai em `dist\Pulso-<versão>.apk` e funciona em celulares Android 8 ou mais novos. A chave de assinatura fica em `%USERPROFILE%\.pulso`; **guarde uma cópia dela** (veja DECISOES.md, fase 5).
+
+### Instalar no celular
+1. Mande o APK para o celular (WhatsApp para você mesmo, Drive ou cabo USB).
+2. Toque no arquivo. Na primeira vez, o Android pede para permitir "instalar apps desconhecidos" para o app de onde você abriu (WhatsApp, Arquivos...).
+3. Se o Play Protect avisar que o app é desconhecido, toque em "Mais detalhes" → "Instalar mesmo assim". Ele avisa porque o app não veio da Play Store.
+4. Abra o Pulso e preencha o perfil em Ajustes (engrenagem na tela Hoje). Na aba Saúde, toque em "Conectar ao Health Connect".
+
+### Atualizar
+Gere o APK novo e instale por cima, do mesmo jeito. Os dados continuam, desde que o APK tenha sido assinado com a mesma chave. **Não desinstale antes**: desinstalar apaga os dados (exporte um backup em Ajustes antes, por garantia).
+
 ## Estrutura
 
 ```
@@ -34,7 +51,8 @@ src/
 2. ✅ Alimentação com IA (Gemini Flash)
 3. ✅ Health Connect (passos, sono, batimentos da Mi Band)
 4. ✅ Strava (caminhada e bike), pelo Health Connect
-5. Metas e sequências em todos os módulos
-6. Depois: login e nuvem, iPhone, widget
+5. ✅ APK para instalar nos celulares
+6. Metas e sequências em todos os módulos
+7. Depois: login e nuvem, iPhone, widget
 
 Veja também [DECISOES.md](DECISOES.md).
