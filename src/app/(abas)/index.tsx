@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   BotaoHeroi,
-  BotaoIcone,
   Grupo,
   Heroi,
   Linha,
@@ -154,17 +153,7 @@ export default function TelaHoje() {
   const todas = [...sequencias, ...sequenciasHc];
 
   return (
-    <Tela
-      titulo={saudacao(resumo?.nome ?? '')}
-      subtitulo={dataTexto}
-      carregando={!resumo}
-      acao={
-        <BotaoIcone
-          icone={{ ios: 'gearshape', android: 'settings' }}
-          rotulo="Ajustes"
-          onPress={() => router.navigate('/ajustes')}
-        />
-      }>
+    <Tela titulo={saudacao(resumo?.nome ?? '')} subtitulo={dataTexto} carregando={!resumo}>
       {resumo ? (
         <>
           <Heroi>

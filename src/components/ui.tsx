@@ -223,14 +223,15 @@ export function Tela({
   subtitulo?: string;
   children: ReactNode;
   carregando?: boolean;
-  /** Botão à direita do título (ex.: abrir Ajustes) */
+  /** Botão à direita do título. Nas abas, sem isto, aparece o de Ajustes. */
   acao?: ReactNode;
   /** Mostra o botão de voltar, para telas abertas por cima das abas */
   voltar?: boolean;
 }) {
   const tema = useTheme();
   const { width } = useWindowDimensions();
-  const tom = TOM_DA_ABA[useIndiceDaAba()] ?? 'neutro';
+  const indiceAba = useIndiceDaAba();
+  const tom = TOM_DA_ABA[indiceAba] ?? 'neutro';
   const { gesto: deslizar, deslocamento } = useDeslizarEntreAbas();
   const rolagem = useAnimatedRef<Animated.ScrollView>();
   const posicao = useSharedValue(0);
@@ -299,7 +300,15 @@ export function Tela({
                   </ThemedText>
                 ) : null}
               </View>
-              {acao}
+              {acao ??
+                (indiceAba >= 0 ? (
+                  // Ajustes ao alcance em qualquer aba, sempre no mesmo canto
+                  <BotaoIcone
+                    icone={{ ios: 'gearshape', android: 'settings' }}
+                    rotulo="Ajustes"
+                    onPress={() => router.navigate('/ajustes')}
+                  />
+                ) : null)}
             </View>
             {carregando ? (
               <Carregando cor={FUNDOS[tom][0]} style={{ marginTop: Spacing.six }} />

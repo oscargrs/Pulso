@@ -15,11 +15,18 @@ import Svg, { Path } from 'react-native-svg';
 const PULSO_L = 56;
 const PULSO_A = 36;
 const ESPESSURA = 3.5;
-const BATIMENTO = 'M2 22 H14 L20 12 L26 29 L33 5 L40 22 H54';
+/** Altura da linha reta dentro do desenho */
+const BASE = 22;
+/** Onde o batimento sai da linha e onde volta para ela (em x, dentro do desenho) */
+const SOBE = 14;
+const VOLTA = 40;
+const BATIMENTO = `M0 ${BASE} H${SOBE} L20 12 L26 29 L33 5 L${VOLTA} ${BASE} H${PULSO_L}`;
 
 /**
  * Carregando do Pulso: uma linha reta, com a mesma grossura do logo, e o batimento
- * correndo por ela da esquerda para a direita; some no fim e volta do começo.
+ * correndo por ela da esquerda para a direita. A linha tem um vão exatamente onde o
+ * batimento está, para ele parecer feito da própria linha. Entra pela esquerda, sai
+ * pela direita e volta do começo.
  */
 export function Carregando({
   cor,
@@ -34,14 +41,26 @@ export function Carregando({
 
   useEffect(() => {
     progresso.set(
-      withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, false)
+      withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1, false)
     );
     return () => cancelAnimation(progresso);
   }, [progresso]);
 
-  const movimento = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(progresso.value, [0, 1], [-PULSO_L, largura]) }],
-    opacity: interpolate(progresso.value, [0, 0.15, 0.8, 1], [0, 1, 1, 0]),
+  const posicao = (p: number) => {
+    'worklet';
+    return interpolate(p, [0, 1], [-PULSO_L, largura]);
+  };
+
+  const pulso = useAnimatedStyle(() => ({
+    transform: [{ translateX: posicao(progresso.value) }],
+  }));
+  // linha antes do batimento
+  const antes = useAnimatedStyle(() => ({
+    width: Math.max(0, posicao(progresso.value) + SOBE),
+  }));
+  // linha depois do batimento
+  const depois = useAnimatedStyle(() => ({
+    left: Math.max(0, posicao(progresso.value) + VOLTA),
   }));
 
   return (
@@ -49,8 +68,9 @@ export function Carregando({
       accessibilityRole="progressbar"
       accessibilityLabel="Carregando"
       style={[estilos.caixa, { width: largura }, style]}>
-      <View style={[estilos.linha, { backgroundColor: cor }]} />
-      <Animated.View style={[estilos.pulso, movimento]}>
+      <Animated.View style={[estilos.linha, { left: 0, backgroundColor: cor }, antes]} />
+      <Animated.View style={[estilos.linha, { right: 0, backgroundColor: cor }, depois]} />
+      <Animated.View style={[estilos.pulso, pulso]}>
         <Svg width={PULSO_L} height={PULSO_A} viewBox={`0 0 ${PULSO_L} ${PULSO_A}`}>
           <Path
             d={BATIMENTO}
@@ -71,9 +91,7 @@ const estilos = StyleSheet.create({
   // mesma grossura e cor do traço do batimento, para a linha parecer a continuação dele
   linha: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 22 - ESPESSURA / 2,
+    top: BASE - ESPESSURA / 2,
     height: ESPESSURA,
     borderRadius: ESPESSURA / 2,
   },
