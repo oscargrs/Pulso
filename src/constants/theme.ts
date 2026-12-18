@@ -23,9 +23,15 @@ export const Colors = {
     heroiBase: '#0A5EC4',
     onHeroi: '#FFFFFF',
     onHeroiSuave: 'rgba(255,255,255,0.82)',
+    /** Painel da Comida: coral que puxa para o rosa (pôr do sol) */
+    comidaTopo: '#FF8A5B',
+    comidaBase: '#DB3A6E',
+    /** Painel do Peso: violeta que puxa para o anil */
+    pesoTopo: '#9A6BFF',
+    pesoBase: '#4F3BD1',
     agua: '#0A7FD1',
-    peso: '#7A4DE8',
-    comida: '#D9560B',
+    peso: '#6E47E0',
+    comida: '#D93E66',
     proteina: '#DC2626',
     carbo: '#CA8A04',
     gordura: '#2563EB',
@@ -45,9 +51,13 @@ export const Colors = {
     heroiBase: '#0B4FA6',
     onHeroi: '#FFFFFF',
     onHeroiSuave: 'rgba(255,255,255,0.8)',
+    comidaTopo: '#E8724A',
+    comidaBase: '#B02D5C',
+    pesoTopo: '#8456F0',
+    pesoBase: '#3F2DB0',
     agua: '#45B4F5',
     peso: '#A88BFA',
-    comida: '#FB923C',
+    comida: '#F27299',
     proteina: '#F87171',
     carbo: '#FACC15',
     gordura: '#60A5FA',
@@ -57,6 +67,9 @@ export const Colors = {
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+/** Fonte arredondada e encorpada, só para títulos e números grandes */
+export const FonteTitulo = 'Nunito_800ExtraBold';
 
 export const Fonts = Platform.select({
   ios: { sans: 'system-ui', serif: 'ui-serif', rounded: 'ui-rounded', mono: 'ui-monospace' },

@@ -24,8 +24,11 @@ export function HeroiPeso({
   ultima,
   tendencia,
   onSalvar,
+  rotulo,
 }: {
   ultima: Pesagem | null;
+  /** Troca a data da última pesagem por um título (na tela Hoje: "Peso") */
+  rotulo?: string;
   /** Variação da semana (kg), quando há dados */
   tendencia: number | null;
   onSalvar: (kg: number) => Promise<void>;
@@ -52,9 +55,9 @@ export function HeroiPeso({
   }
 
   return (
-    <Heroi>
+    <Heroi tom="peso">
       <RotulosHeroi
-        esquerda={ultima ? quando(ultima.data_hora) : 'Nenhuma pesagem ainda'}
+        esquerda={rotulo ?? (ultima ? quando(ultima.data_hora) : 'Nenhuma pesagem ainda')}
         direita={tendencia !== null ? `${formatarVariacao(tendencia)} na semana` : undefined}
       />
       {ultima ? (

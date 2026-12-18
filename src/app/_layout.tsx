@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { Nunito_700Bold, Nunito_800ExtraBold, useFonts } from '@expo-google-fonts/nunito';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
@@ -18,6 +19,8 @@ async function iniciar(db: SQLiteDatabase) {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // fonte dos títulos; enquanto carrega, a abertura ainda cobre a tela
+  useFonts({ Nunito_700Bold, Nunito_800ExtraBold });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SQLiteProvider databaseName="pulso.db" onInit={iniciar}>

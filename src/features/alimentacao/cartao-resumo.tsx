@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -16,16 +17,28 @@ const MACROS: { chave: keyof Omit<Macros, 'kcal'>; rotulo: string }[] = [
   { chave: 'gordura_g', rotulo: 'Gordura' },
 ];
 
-/** Painel azul da Comida: calorias de hoje, a meta e os macros numa linha. */
-export function HeroiComida({ total, meta }: { total: Macros; meta: Meta }) {
+/** Painel da Comida (coral e rosa): calorias de hoje, a meta e os macros numa linha. */
+export function HeroiComida({
+  total,
+  meta,
+  rotulo = 'Hoje',
+  children,
+}: {
+  total: Macros;
+  meta: Meta;
+  /** Texto do canto esquerdo (na tela Hoje vira "Comida hoje") */
+  rotulo?: string;
+  /** Algo a mais no fim do painel, como um botão */
+  children?: ReactNode;
+}) {
   const tema = useTheme();
   const kcal = Math.round(total.kcal);
   const diferenca = meta ? meta.kcal - kcal : 0;
 
   return (
-    <Heroi>
+    <Heroi tom="comida">
       <RotulosHeroi
-        esquerda={meta?.estimada ? 'Hoje · meta estimada' : 'Hoje'}
+        esquerda={meta?.estimada ? `${rotulo} · meta estimada` : rotulo}
         direita={
           meta
             ? diferenca >= 0
@@ -51,6 +64,7 @@ export function HeroiComida({ total, meta }: { total: Macros; meta: Meta }) {
           </View>
         ))}
       </View>
+      {children}
     </Heroi>
   );
 }

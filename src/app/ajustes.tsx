@@ -103,6 +103,16 @@ export default function TelaAjustes() {
   const mudar = (campo: keyof Form) => (valor: string) =>
     setForm((f) => (f ? { ...f, [campo]: valor } : f));
 
+  /** Só números; as barras de dd/mm/aaaa entram sozinhas enquanto se digita. */
+  const mudarNascimento = (valor: string) => {
+    const d = valor.replace(/\D/g, '').slice(0, 8);
+    const data =
+      d.slice(0, 2) +
+      (d.length > 2 ? '/' + d.slice(2, 4) : '') +
+      (d.length > 4 ? '/' + d.slice(4) : '');
+    mudar('nascimento')(data);
+  };
+
   const salvar = async () => {
     if (!form) return;
     const altura = form.altura.trim() ? lerNumero(form.altura) : null;
@@ -124,9 +134,13 @@ export default function TelaAjustes() {
       erros.push('Meta de calorias deve estar entre 800 e 6000 kcal.');
     if (form.metaPassos.trim() && (metaPassos === null || metaPassos < 500 || metaPassos > 50000))
       erros.push('Meta de passos deve estar entre 500 e 50000.');
-    if (form.metaExercicio.trim() && (metaExercicio === null || metaExercicio < 10 || metaExercicio > 2000))
+    if (
+      form.metaExercicio.trim() &&
+      (metaExercicio === null || metaExercicio < 10 || metaExercicio > 2000)
+    )
       erros.push('Meta de exercício deve estar entre 10 e 2000 minutos por semana.');
-    if (form.nascimento.trim() && !nascimento) erros.push('Data de nascimento no formato dd/mm/aaaa.');
+    if (form.nascimento.trim() && !nascimento)
+      erros.push('Data de nascimento no formato dd/mm/aaaa.');
     if (erros.length) {
       Alert.alert('Confira os dados', erros.join('\n'));
       return;
@@ -232,7 +246,12 @@ export default function TelaAjustes() {
       {form ? (
         <>
           <Cartao titulo="Perfil">
-            <Campo rotulo="Nome" value={form.nome} onChangeText={mudar('nome')} autoCapitalize="words" />
+            <Campo
+              rotulo="Nome"
+              value={form.nome}
+              onChangeText={mudar('nome')}
+              autoCapitalize="words"
+            />
             <View style={estilos.linha}>
               <Campo
                 rotulo="Altura (cm)"
@@ -244,9 +263,10 @@ export default function TelaAjustes() {
               <Campo
                 rotulo="Nascimento"
                 value={form.nascimento}
-                onChangeText={mudar('nascimento')}
+                onChangeText={mudarNascimento}
                 placeholder="dd/mm/aaaa"
-                keyboardType="numbers-and-punctuation"
+                keyboardType="number-pad"
+                maxLength={10}
                 style={estilos.flex}
               />
             </View>
@@ -257,8 +277,8 @@ export default function TelaAjustes() {
               <Segmentos
                 opcoes={[
                   { valor: '', rotulo: 'Não informar' },
-                  { valor: 'F', rotulo: 'Feminino' },
-                  { valor: 'M', rotulo: 'Masculino' },
+                  { valor: 'F', rotulo: 'Feminino', cor: '#E0518A' },
+                  { valor: 'M', rotulo: 'Masculino', cor: '#2F7DEB' },
                 ]}
                 valor={form.sexo}
                 onChange={(v) => setForm({ ...form, sexo: v })}
@@ -315,9 +335,9 @@ export default function TelaAjustes() {
 
           <Cartao titulo="Estimativa de comida (IA)">
             <ThemedText type="small" themeColor="textSecondary">
-              Usa o Gemini do Google para estimar calorias a partir do que você descreve. A chave
-              é gratuita e fica guardada só neste celular, fora do backup. No plano gratuito o
-              Google pode usar o texto enviado para melhorar os modelos.
+              Usa o Gemini do Google para estimar calorias a partir do que você descreve. A chave é
+              gratuita e fica guardada só neste celular, fora do backup. No plano gratuito o Google
+              pode usar o texto enviado para melhorar os modelos.
             </ThemedText>
             <Botao
               rotulo="Pegar uma chave grátis"
@@ -334,7 +354,7 @@ export default function TelaAjustes() {
               autoCorrect={false}
             />
             <Campo
-              rotulo="Modelo (avançado)"
+              rotulo="Modelo (avançado; vazio usa sempre o Flash mais novo)"
               value={modelo}
               onChangeText={setModelo}
               placeholder={MODELO_PADRAO}
@@ -364,8 +384,8 @@ export default function TelaAjustes() {
 
           <Cartao titulo="Backup">
             <ThemedText type="small" themeColor="textSecondary">
-              Os dados ficam só neste celular. Exporte um backup de vez em quando e guarde no
-              Drive ou mande para você mesmo, para não perder o histórico.
+              Os dados ficam só neste celular. Exporte um backup de vez em quando e guarde no Drive
+              ou mande para você mesmo, para não perder o histórico.
             </ThemedText>
             <View style={estilos.linha}>
               <Botao
@@ -409,7 +429,9 @@ function CartaoHealthConnect() {
   const carregar = useCallback(async () => {
     const d = await disponibilidade();
     setEstado(d);
-    setLiberados(d === 'disponivel' ? await tiposLiberados().catch(() => new Set<TipoDado>()) : new Set());
+    setLiberados(
+      d === 'disponivel' ? await tiposLiberados().catch(() => new Set<TipoDado>()) : new Set()
+    );
   }, []);
 
   useFocusEffect(
@@ -442,14 +464,16 @@ function CartaoHealthConnect() {
       ) : (
         <>
           <ThemedText type="small" themeColor="textSecondary">
-            O Pulso só lê os dados que o app da pulseira (Mi Fitness, Zepp Life) manda para o
-            Health Connect. Nada sai do celular.
+            O Pulso só lê os dados que o app da pulseira (Mi Fitness, Zepp Life) manda para o Health
+            Connect. Nada sai do celular.
           </ThemedText>
           <View style={{ gap: Spacing.one }}>
             {TODOS_OS_TIPOS.map((t) => (
               <View key={t} style={estilos.linhaHc}>
                 <ThemedText type="small">{NOME_TIPO[t]}</ThemedText>
-                <ThemedText type="small" themeColor={liberados.has(t) ? 'sucesso' : 'textSecondary'}>
+                <ThemedText
+                  type="small"
+                  themeColor={liberados.has(t) ? 'sucesso' : 'textSecondary'}>
                   {liberados.has(t) ? 'Liberado' : 'Não liberado'}
                 </ThemedText>
               </View>

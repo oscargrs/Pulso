@@ -17,9 +17,16 @@ import {
 import { Spacing } from '@/constants/theme';
 import { buscarPerfil } from '@/db/perfil';
 import { adicionarAgua, totalAguaDoDia } from '@/features/agua/dados';
+import { HeroiComida } from '@/features/alimentacao/cartao-resumo';
 import { metaKcal, totaisDoDia, type Macros } from '@/features/alimentacao/dados';
 import { sequenciasLocais, sequenciasSaude, type Sequencia } from '@/features/metas/sequencias';
-import { tendenciaSemanal, ultimaPesagem, type Pesagem } from '@/features/peso/dados';
+import { HeroiPeso } from '@/features/peso/cartao-registrar';
+import {
+  adicionarPesagem,
+  tendenciaSemanal,
+  ultimaPesagem,
+  type Pesagem,
+} from '@/features/peso/dados';
 import {
   formatarDuracao,
   passosPorDia,
@@ -29,7 +36,7 @@ import {
 } from '@/features/saude/health-connect';
 import { lerMetaPassos } from '@/features/saude/metas';
 import { chaveDia, DIAS_SEMANA_LONGOS } from '@/lib/datas';
-import { formatarDecimal, formatarInteiro, formatarMl } from '@/lib/numeros';
+import { formatarInteiro, formatarMl } from '@/lib/numeros';
 
 type Resumo = {
   nome: string;
@@ -38,7 +45,7 @@ type Resumo = {
   pesagem: Pesagem | null;
   tendencia: number | null;
   comida: Macros;
-  metaKcal: number | null;
+  metaKcal: { kcal: number; estimada: boolean } | null;
 };
 
 /** Só aparece quando a pulseira está conectada pelo Health Connect. */
@@ -112,7 +119,7 @@ export default function TelaHoje() {
       pesagem,
       tendencia,
       comida,
-      metaKcal: meta?.kcal ?? null,
+      metaKcal: meta,
     });
     // Carrega depois, sem segurar o resto da tela
     const hc = await carregarSaude(db);
@@ -128,6 +135,11 @@ export default function TelaHoje() {
 
   const beber = async (ml: number) => {
     await adicionarAgua(db, ml);
+    await carregar();
+  };
+
+  const pesar = async (kg: number) => {
+    await adicionarPesagem(db, kg);
     await carregar();
   };
 
@@ -178,66 +190,54 @@ export default function TelaHoje() {
             </View>
           </Heroi>
 
-          <Grupo titulo="Seu dia">
-            <Linha
-              icone={{ ios: 'fork.knife', android: 'restaurant' }}
-              cor="comida"
-              titulo="Comida"
-              valor={
-                resumo.comida.kcal === 0
-                  ? 'Nada ainda'
-                  : `${formatarInteiro(resumo.comida.kcal)} kcal`
-              }
-              detalhe={
-                resumo.metaKcal && resumo.comida.kcal > 0
-                  ? `de ${formatarInteiro(resumo.metaKcal)} kcal`
-                  : undefined
-              }
+          <HeroiComida total={resumo.comida} meta={resumo.metaKcal} rotulo="Comida hoje">
+            <BotaoHeroi
+              rotulo={resumo.comida.kcal === 0 ? 'Anotar a primeira refeição' : 'Anotar refeição'}
               onPress={() => router.navigate('/comida')}
             />
-            <Linha
-              icone={{ ios: 'scalemass', android: 'monitor_weight' }}
-              cor="peso"
-              titulo="Peso"
-              valor={resumo.pesagem ? `${formatarDecimal(resumo.pesagem.kg)} kg` : 'Sem pesagem'}
-              detalhe={
-                resumo.tendencia !== null
-                  ? `${resumo.tendencia > 0 ? '+' : ''}${formatarDecimal(resumo.tendencia)} kg na semana`
-                  : undefined
-              }
-              onPress={() => router.navigate('/peso')}
-            />
-            {saude && saude.passos !== null ? (
-              <Linha
-                icone={{ ios: 'figure.walk', android: 'directions_walk' }}
-                cor="primary"
-                titulo="Passos"
-                valor={formatarInteiro(saude.passos)}
-                detalhe={
-                  saude.passos >= saude.metaPassos
-                    ? 'Meta batida'
-                    : `Meta: ${formatarInteiro(saude.metaPassos)}`
-                }
-                onPress={() => router.navigate('/saude')}
-              />
-            ) : null}
-            {saude && saude.sono ? (
-              <Linha
-                icone={{ ios: 'bed.double.fill', android: 'bedtime' }}
-                cor="peso"
-                titulo="Sono"
-                valor={formatarDuracao(saude.sono.minutos)}
-                detalhe="Esta noite"
-                onPress={() => router.navigate('/saude')}
-              />
-            ) : null}
-          </Grupo>
+          </HeroiComida>
+
+          <HeroiPeso
+            ultima={resumo.pesagem}
+            tendencia={resumo.tendencia}
+            onSalvar={pesar}
+            rotulo="Peso"
+          />
+
+          {saude && (saude.passos !== null || saude.sono) ? (
+            <Grupo titulo="Pulseira">
+              {saude.passos !== null ? (
+                <Linha
+                  icone={{ ios: 'figure.walk', android: 'directions_walk' }}
+                  cor="primary"
+                  titulo="Passos"
+                  valor={formatarInteiro(saude.passos)}
+                  detalhe={
+                    saude.passos >= saude.metaPassos
+                      ? 'Meta batida'
+                      : `Meta: ${formatarInteiro(saude.metaPassos)}`
+                  }
+                  onPress={() => router.navigate('/saude')}
+                />
+              ) : null}
+              {saude.sono ? (
+                <Linha
+                  icone={{ ios: 'bed.double.fill', android: 'bedtime' }}
+                  cor="peso"
+                  titulo="Sono"
+                  valor={formatarDuracao(saude.sono.minutos)}
+                  detalhe="Esta noite"
+                  onPress={() => router.navigate('/saude')}
+                />
+              ) : null}
+            </Grupo>
+          ) : null}
 
           {todas.length > 0 ? (
             <Grupo>
               <Linha
                 icone={{ ios: 'flame.fill', android: 'local_fire_department' }}
-                cor="comida"
+                cor="carbo"
                 titulo="Sequências"
                 detalhe={resumoSequencias(todas)}
                 onPress={() => router.navigate('/sequencias')}

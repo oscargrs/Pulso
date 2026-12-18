@@ -178,4 +178,12 @@ O pedido: manter a identidade da abertura (logo branco no fundo azul), deixar o 
 - **Trocar de aba deslizando o dedo.** Na tela de uma aba, arrastar para a esquerda vai para a próxima (Hoje → Água → Comida → Peso → Saúde), e para a direita volta. A barra de baixo continua funcionando. O arrasto só conta quando é claramente para o lado, para não atrapalhar a rolagem para cima e para baixo. Nas telas de detalhe (histórico, evolução...) ele não faz nada, porque lá o caminho é o botão de voltar.
 - **Modo escuro em Ajustes → Aparência:** Automático (segue o celular, o padrão), Claro ou Escuro. Muda na hora e fica guardado, mesmo depois de fechar o app.
 - **Logo:** entre quatro opções (linha de batimento, letra P, P com batimento e batimento no círculo), ficou a linha de batimento.
+- **Tela Hoje com três painéis:** água (azul), comida e peso, cada um com sua ação: botões de água, "Anotar refeição" e o campo de peso. Passos e sono ficam num grupo "Pulseira", que só aparece quando o Health Connect está conectado.
+- **Cores por assunto, com degradê de dois tons:** água no azul da marca; comida vai do coral ao rosa; peso vai do violeta ao anil. O laranja puro saiu, porque cansava. Os painéis ganharam círculos de luz suaves, para não ficarem chapados.
+- **Fundo que muda com a rolagem:** cada aba tem um brilho colorido no topo, que troca aos poucos para uma segunda cor conforme se rola.
+- **Sem barra de rolagem visível.**
+- **Fonte arredondada (Nunito ExtraBold)** só nos títulos e nos números grandes. O resto continua na fonte do sistema, que é mais fácil de ler em texto corrido. A fonte vai dentro do app e funciona sem internet.
+- **Arrastar de verdade:** a tela acompanha o dedo; ao soltar, sai pelo lado e a próxima entra deslizando. Trocar pela barra de baixo usa a mesma entrada. Na primeira e na última aba ela só cede um pouco, como um elástico. A barra de progresso enche animada, e o conteúdo aparece com um esmaecer curto.
+- **Ajustes:** o nascimento só aceita números e as barras entram sozinhas. Feminino fica rosa e masculino azul quando escolhidos.
+- **Modelo do Gemini:** o padrão é `gemini-flash-latest`, um apelido do Google que sempre aponta para o Flash mais novo. Não é preciso trocar quando sai versão nova; o campo "Modelo" só serve para fixar uma versão específica.
 

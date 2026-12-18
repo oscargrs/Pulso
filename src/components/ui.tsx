@@ -2,28 +2,42 @@
  * Componentes básicos compartilhados por todas as telas.
  * Use estes em vez de recriar estilos em cada módulo.
  */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
-  type ScrollViewInstance,
+  useWindowDimensions,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { router, usePathname, type Href } from 'expo-router';
+import { router, useFocusEffect, useRoute, type Href } from 'expo-router';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  Extrapolation,
+  FadeIn,
+  interpolate,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import {
   BottomTabInset,
+  FonteTitulo,
   MaxContentWidth,
   Radius,
   Spacing,
@@ -68,33 +82,142 @@ export function BotaoIcone({
   );
 }
 
-/** Tela com rolagem, título e espaço para a barra de abas */
 /** Abas na ordem da barra de baixo, para trocar deslizando o dedo para os lados */
 const ABAS: Href[] = ['/', '/agua', '/comida', '/peso', '/saude'];
+/** Nome de cada aba como rota, na mesma ordem */
+const ROTAS_DAS_ABAS = ['index', 'agua', 'comida', 'peso', 'saude'];
+
+/** Posição da aba desta tela (-1 fora das abas). Usa a própria rota, não o endereço atual. */
+function useIndiceDaAba() {
+  return ROTAS_DAS_ABAS.indexOf(useRoute().name);
+}
 const DISTANCIA_MINIMA = 70;
 const VELOCIDADE_MINIMA = 600;
 
-/** Deslizar para a esquerda vai para a próxima aba; para a direita, a anterior. */
-function useDeslizarEntreAbas() {
-  const caminho = usePathname();
-  const atual = ABAS.indexOf(caminho as Href);
-  return usePanGesture({
-    enabled: atual >= 0,
-    // só reage a um arrasto claramente horizontal, para não brigar com a rolagem
-    activeOffsetX: [-24, 24],
-    failOffsetY: [-14, 14],
-    runOnJS: true,
-    onDeactivate: (e) => {
-      if (e.canceled || atual < 0) return;
-      const longe = Math.abs(e.translationX) > DISTANCIA_MINIMA;
-      const rapido = Math.abs(e.velocityX) > VELOCIDADE_MINIMA;
-      if (!longe && !rapido) return;
-      const destino = atual + (e.translationX < 0 ? 1 : -1);
-      if (destino >= 0 && destino < ABAS.length) router.navigate(ABAS[destino]);
-    },
-  });
+/** Índice da última aba que ficou na frente, para saber de que lado a nova entra */
+let ultimaAba = -1;
+
+function irParaAba(indice: number) {
+  router.navigate(ABAS[indice]);
 }
 
+/**
+ * Arrastar para os lados leva junto a tela (ela segue o dedo). Soltando longe o bastante,
+ * ela sai pelo lado e a aba vizinha entra deslizando do lado oposto. Trocar pela barra de
+ * baixo faz a mesma entrada, para o movimento ser sempre o mesmo.
+ */
+function useDeslizarEntreAbas() {
+  const deslocamento = useSharedValue(0);
+  const atual = useIndiceDaAba();
+  const { width } = useWindowDimensions();
+
+  useFocusEffect(
+    useCallback(() => {
+      if (atual < 0) return;
+      const anterior = ultimaAba;
+      ultimaAba = atual;
+      if (anterior >= 0 && anterior !== atual) {
+        deslocamento.set((atual > anterior ? 1 : -1) * width * 0.22);
+        deslocamento.set(withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) }));
+      } else {
+        deslocamento.set(0);
+      }
+      return () => {
+        deslocamento.set(0);
+      };
+    }, [atual, width, deslocamento])
+  );
+
+  const gesto = usePanGesture({
+    enabled: atual >= 0,
+    // só reage a um arrasto claramente horizontal, para não brigar com a rolagem
+    activeOffsetX: [-20, 20],
+    failOffsetY: [-14, 14],
+    onUpdate: (e) => {
+      'worklet';
+      const temVizinha = e.translationX < 0 ? atual < ABAS.length - 1 : atual > 0;
+      // na primeira e na última aba a tela só cede um pouco, como um elástico
+      deslocamento.set(temVizinha ? e.translationX : e.translationX * 0.2);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const lado = e.translationX < 0 ? 1 : -1;
+      const destino = atual + lado;
+      const passou =
+        Math.abs(e.translationX) > DISTANCIA_MINIMA || Math.abs(e.velocityX) > VELOCIDADE_MINIMA;
+      if (!e.canceled && passou && destino >= 0 && destino < ABAS.length) {
+        deslocamento.set(
+          withTiming(
+            -lado * width * 0.6,
+            { duration: 150, easing: Easing.in(Easing.quad) },
+            (terminou) => {
+              if (terminou) scheduleOnRN(irParaAba, destino);
+            }
+          )
+        );
+      } else {
+        deslocamento.set(withSpring(0, { damping: 20, stiffness: 240 }));
+      }
+    },
+  });
+  return { gesto, deslocamento };
+}
+
+type Tom = 'hoje' | 'agua' | 'comida' | 'peso' | 'saude' | 'neutro';
+
+/** Duas cores por tela: a de cima no topo, e a segunda aparece conforme se rola. */
+const FUNDOS: Record<Tom, [string, string]> = {
+  hoje: ['#2386F0', '#9A6BFF'],
+  agua: ['#2386F0', '#1FC2C9'],
+  comida: ['#FF8A5B', '#DB3A6E'],
+  peso: ['#9A6BFF', '#4F86F7'],
+  saude: ['#1FB57A', '#2386F0'],
+  neutro: ['#2386F0', '#9A6BFF'],
+};
+const TOM_DA_ABA: Tom[] = ['hoje', 'agua', 'comida', 'peso', 'saude'];
+
+function rgba(hex: string, alfa: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alfa})`;
+}
+
+/** Brilho colorido atrás do conteúdo, que muda de cor aos poucos com a rolagem. */
+function FundoDegrade({ tom, rolagem }: { tom: Tom; rolagem: SharedValue<number> }) {
+  const [a, b] = FUNDOS[tom];
+  const forca = tom === 'neutro' ? 0.1 : 0.2;
+  const primeira = useAnimatedStyle(() => ({
+    opacity: interpolate(rolagem.value, [0, 600], [1, 0.25], Extrapolation.CLAMP),
+  }));
+  const segunda = useAnimatedStyle(() => ({
+    opacity: interpolate(rolagem.value, [0, 600], [0.15, 1], Extrapolation.CLAMP),
+  }));
+  return (
+    <>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          estilos.brilho,
+          {
+            experimental_backgroundImage: `linear-gradient(180deg, ${rgba(a, forca)} 0%, ${rgba(a, 0)} 60%)`,
+          },
+          primeira,
+        ]}
+      />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          estilos.brilho,
+          {
+            experimental_backgroundImage: `linear-gradient(180deg, ${rgba(b, forca)} 0%, ${rgba(b, 0)} 70%)`,
+          },
+          segunda,
+        ]}
+      />
+    </>
+  );
+}
+
+/** Tela com rolagem, título e espaço para a barra de abas */
 export function Tela({
   titulo,
   subtitulo,
@@ -113,9 +236,25 @@ export function Tela({
   voltar?: boolean;
 }) {
   const tema = useTheme();
-  const deslizar = useDeslizarEntreAbas();
-  const rolagem = useRef<ScrollViewInstance>(null);
-  const posicao = useRef(0);
+  const { width } = useWindowDimensions();
+  const tom = TOM_DA_ABA[useIndiceDaAba()] ?? 'neutro';
+  const { gesto: deslizar, deslocamento } = useDeslizarEntreAbas();
+  const rolagem = useAnimatedRef<Animated.ScrollView>();
+  const posicao = useSharedValue(0);
+
+  const aoRolar = useAnimatedScrollHandler((e) => {
+    posicao.value = e.contentOffset.y;
+  });
+
+  const movimento = useAnimatedStyle(() => ({
+    transform: [{ translateX: deslocamento.value }],
+    opacity: interpolate(
+      Math.abs(deslocamento.value),
+      [0, width * 0.6],
+      [1, 0.3],
+      Extrapolation.CLAMP
+    ),
+  }));
 
   useEffect(() => {
     const rolar = () => {
@@ -126,7 +265,7 @@ export function Tela({
         const folga = Spacing.five;
         const excesso = y + altura + folga - teclado.screenY;
         if (excesso > 0) {
-          rolagem.current?.scrollTo({ y: posicao.current + excesso, animated: true });
+          rolagem.current?.scrollTo({ y: posicao.value + excesso, animated: true });
         }
       });
     };
@@ -136,18 +275,19 @@ export function Tela({
       inscricao.remove();
       if (rolarAteCampoFocado === rolar) rolarAteCampoFocado = null;
     };
-  }, []);
+  }, [rolagem, posicao]);
 
   return (
     <GestureDetector gesture={deslizar}>
       <View style={[estilos.fundo, { backgroundColor: tema.background }]}>
+        <FundoDegrade tom={tom} rolagem={posicao} />
         <SafeAreaView edges={['top']} style={estilos.fundo}>
-          <ScrollView
+          <Animated.ScrollView
             ref={rolagem}
-            onScroll={(e) => {
-              posicao.current = e.nativeEvent.contentOffset.y;
-            }}
-            scrollEventThrottle={32}
+            onScroll={aoRolar}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}
+            style={movimento}
             contentContainerStyle={estilos.conteudo}
             keyboardShouldPersistTaps="handled">
             <View style={estilos.cabecalhoLinha}>
@@ -168,8 +308,14 @@ export function Tela({
               </View>
               {acao}
             </View>
-            {carregando ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : children}
-          </ScrollView>
+            {carregando ? (
+              <ActivityIndicator style={{ marginTop: Spacing.five }} />
+            ) : (
+              <Animated.View entering={FadeIn.duration(280)} style={estilos.pilha}>
+                {children}
+              </Animated.View>
+            )}
+          </Animated.ScrollView>
         </SafeAreaView>
       </View>
     </GestureDetector>
@@ -325,7 +471,8 @@ export function Segmentos<T extends string>({
   valor,
   onChange,
 }: {
-  opcoes: { valor: T; rotulo: string }[];
+  /** `cor` pinta a opção escolhida (ex.: rosa e azul) em vez do branco padrão */
+  opcoes: { valor: T; rotulo: string; cor?: string }[];
   valor: T;
   onChange: (v: T) => void;
 }) {
@@ -340,8 +487,14 @@ export function Segmentos<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected: ativo }}
             onPress={() => onChange(o.valor)}
-            style={[estilos.segmento, ativo && { backgroundColor: tema.backgroundElement }]}>
-            <ThemedText type="small" themeColor={ativo ? 'text' : 'textSecondary'}>
+            style={[
+              estilos.segmento,
+              ativo && { backgroundColor: o.cor ?? tema.backgroundElement },
+            ]}>
+            <ThemedText
+              type={ativo && o.cor ? 'smallBold' : 'small'}
+              themeColor={ativo ? 'text' : 'textSecondary'}
+              style={ativo && o.cor ? { color: '#FFFFFF' } : undefined}>
               {o.rotulo}
             </ThemedText>
           </Pressable>
@@ -351,24 +504,48 @@ export function Segmentos<T extends string>({
   );
 }
 
+/** Cor do fundo do painel, usada no texto dos botões e campos brancos dentro dele */
+const CorDoHeroi = createContext('#0A5EC4');
+
+const TONS_HEROI = {
+  agua: ['heroiTopo', 'heroiBase'],
+  comida: ['comidaTopo', 'comidaBase'],
+  peso: ['pesoTopo', 'pesoBase'],
+} as const;
+
 /**
- * Painel azul da identidade do Pulso (o mesmo azul da abertura). Um por tela, no topo,
- * para o que importa agora. Texto e botões dentro dele usam as cores "onHeroi".
+ * Painel colorido do topo de cada tela, para o que importa agora. A água fica no azul da
+ * abertura; comida vai do coral ao rosa e peso do violeta ao anil. Texto e botões dentro
+ * dele usam as cores "onHeroi".
  */
-export function Heroi({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Heroi({
+  children,
+  style,
+  tom = 'agua',
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  tom?: keyof typeof TONS_HEROI;
+}) {
   const tema = useTheme();
+  const [topo, base] = TONS_HEROI[tom];
   return (
-    <View
-      style={[
-        estilos.heroi,
-        {
-          backgroundColor: tema.heroiBase,
-          experimental_backgroundImage: `linear-gradient(170deg, ${tema.heroiTopo}, ${tema.heroiBase})`,
-        },
-        style,
-      ]}>
-      {children}
-    </View>
+    <CorDoHeroi.Provider value={tema[base]}>
+      <View
+        style={[
+          estilos.heroi,
+          {
+            backgroundColor: tema[base],
+            experimental_backgroundImage: `linear-gradient(160deg, ${tema[topo]}, ${tema[base]})`,
+          },
+          style,
+        ]}>
+        {/* círculos de luz suave, para o painel não ficar chapado */}
+        <View pointerEvents="none" style={estilos.heroiLuz} />
+        <View pointerEvents="none" style={estilos.heroiLuzMenor} />
+        {children}
+      </View>
+    </CorDoHeroi.Provider>
   );
 }
 
@@ -388,6 +565,7 @@ export function BotaoHeroi({
   acessivel?: string;
 }) {
   const tema = useTheme();
+  const corDoPainel = useContext(CorDoHeroi);
   return (
     <Pressable
       accessibilityRole="button"
@@ -402,8 +580,7 @@ export function BotaoHeroi({
         },
         style,
       ]}>
-      <ThemedText
-        style={[estilos.botaoTexto, { color: secundario ? tema.onHeroi : tema.heroiBase }]}>
+      <ThemedText style={[estilos.botaoTexto, { color: secundario ? tema.onHeroi : corDoPainel }]}>
         {rotulo}
       </ThemedText>
     </Pressable>
@@ -453,19 +630,24 @@ export function RotulosHeroi({ esquerda, direita }: { esquerda: string; direita?
   );
 }
 
-/** Barra de progresso branca sobre o azul do Heroi. */
+/** Barra de progresso branca sobre o Heroi; enche devagar quando o valor muda. */
 export function NivelHeroi({ fracao }: { fracao: number }) {
   const f = Math.max(0, Math.min(1, fracao));
+  const nivel = useSharedValue(0);
+  useEffect(() => {
+    nivel.set(withTiming(f, { duration: 650, easing: Easing.out(Easing.cubic) }));
+  }, [f, nivel]);
+  const largura = useAnimatedStyle(() => ({ width: `${nivel.value * 100}%` }));
   return (
     <View style={estilos.heroiTrilho}>
-      <View style={[estilos.heroiNivel, { width: `${f * 100}%` }]} />
+      <Animated.View style={[estilos.heroiNivel, largura]} />
     </View>
   );
 }
 
 /** Campo de texto branco para dentro do Heroi. */
 export function CampoHeroi(props: TextInputProps) {
-  const tema = useTheme();
+  const corDoPainel = useContext(CorDoHeroi);
   return (
     <TextInput
       placeholderTextColor="rgba(14,23,38,0.45)"
@@ -474,7 +656,7 @@ export function CampoHeroi(props: TextInputProps) {
         props.onFocus?.(e);
         if (Keyboard.isVisible()) mostrarCampoFocado();
       }}
-      style={[estilos.campo, estilos.campoHeroi, { color: tema.heroiBase }, props.style]}
+      style={[estilos.campo, estilos.campoHeroi, { color: corDoPainel }, props.style]}
     />
   );
 }
@@ -579,6 +761,8 @@ export function Vazio({ texto }: { texto: string }) {
 
 const estilos = StyleSheet.create({
   fundo: { flex: 1 },
+  brilho: { ...StyleSheet.absoluteFill, bottom: '35%' },
+  pilha: { gap: Spacing.three },
   conteudo: {
     padding: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.four,
@@ -596,7 +780,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titulo: { fontSize: 32, lineHeight: 39, fontWeight: 700, letterSpacing: -0.4 },
+  titulo: { fontFamily: FonteTitulo, fontSize: 33, lineHeight: 40, letterSpacing: -0.3 },
   cartao: {
     borderRadius: Radius.medio,
     padding: Spacing.three,
@@ -609,14 +793,37 @@ const estilos = StyleSheet.create({
     gap: Spacing.three,
     overflow: 'hidden',
   },
+  heroiLuz: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    top: -110,
+    right: -70,
+    backgroundColor: 'rgba(255,255,255,0.09)',
+  },
+  heroiLuzMenor: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    bottom: -70,
+    left: -40,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
   heroiValor: {
-    fontSize: 48,
-    lineHeight: 54,
-    fontWeight: 700,
-    letterSpacing: -1,
+    fontFamily: FonteTitulo,
+    fontSize: 50,
+    lineHeight: 58,
+    letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
-  heroiComplemento: { fontSize: 18, lineHeight: 24, fontWeight: 500, letterSpacing: 0 },
+  heroiComplemento: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 19,
+    lineHeight: 24,
+    letterSpacing: 0,
+  },
   heroiRotulos: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
   heroiRotulo: { fontSize: 15, lineHeight: 20, fontWeight: 600, flexShrink: 1 },
   heroiTrilho: {
