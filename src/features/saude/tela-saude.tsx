@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 
 import { ThemedText } from '@/components/themed-text';
 import {
   Botao,
+  BotaoHeroi,
   Cartao,
   Grupo,
   Heroi,
@@ -16,12 +17,19 @@ import {
   Segmentos,
   Tela,
 } from '@/components/ui';
-import type { ThemeColor } from '@/constants/theme';
-import { chaveDia } from '@/lib/datas';
+import { Spacing, type ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import {
+  chaveDia,
+  DIAS_SEMANA_LONGOS,
+  formatarDiaCurto,
+  inicioDoDia,
+  somarDias,
+} from '@/lib/datas';
 import { formatarInteiro } from '@/lib/numeros';
 import type { SymbolViewProps } from 'expo-symbols';
 
-import { atividadesRecentes, type Atividade } from './atividades';
+import { atividadesRecentes, formatarDistancia, type Atividade } from './atividades';
 import { CartaoAtividades } from './cartao-atividades';
 import { CartaoBatimentos } from './cartao-batimentos';
 import { CartaoPassos, CartaoPassosSemana } from './cartao-passos';
@@ -266,6 +274,7 @@ export default function TelaSaude({ detalhe }: { detalhe?: DetalheSaude }) {
 
       {estado.fase === 'pronto' && !detalhe ? (
         <>
+          {estado.atividades ? <HeroiBike atividades={estado.atividades} /> : null}
           {estado.liberados.has('Steps') && estado.passos ? (
             <HeroiPassos passos={estado.passos} meta={estado.meta} />
           ) : null}
@@ -379,6 +388,76 @@ export default function TelaSaude({ detalhe }: { detalhe?: DetalheSaude }) {
   );
 }
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Pedaladas dos últimos 7 dias: quilômetros em destaque, tempo e a última saída.
+ * Só aparece para quem pedalou nas últimas 8 semanas (quem só caminha não vê).
+ */
+function HeroiBike({ atividades }: { atividades: Atividade[] }) {
+  const tema = useTheme();
+  const bikes = atividades.filter((a) => a.categoria === 'bike');
+  if (bikes.length === 0) return null;
+  const limite = inicioDoDia(somarDias(new Date(), -6)).getTime();
+  const semana = bikes.filter((a) => a.inicio.getTime() >= limite);
+  const metros = semana.reduce((s, a) => s + a.metros, 0);
+  const minutos = semana.reduce((s, a) => s + a.minutos, 0);
+  const ultima = bikes[0];
+  const diasAtras = Math.round(
+    (inicioDoDia(new Date()).getTime() - inicioDoDia(ultima.inicio).getTime()) / DIA_MS
+  );
+  const quando =
+    diasAtras === 0
+      ? 'Hoje'
+      : diasAtras === 1
+        ? 'Ontem'
+        : diasAtras < 7
+          ? DIAS_SEMANA_LONGOS[ultima.inicio.getDay()].replace(/^./, (c) => c.toUpperCase())
+          : formatarDiaCurto(chaveDia(ultima.inicio));
+  const km = (metros / 1000).toLocaleString('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  return (
+    <Heroi tom="bike">
+      <RotulosHeroi
+        esquerda="Bike nos últimos 7 dias"
+        direita={
+          semana.length === 0
+            ? 'Nenhuma pedalada'
+            : `${semana.length} ${semana.length === 1 ? 'pedalada' : 'pedaladas'}`
+        }
+      />
+      <NumeroHeroi valor={km} complemento="km" acessivel={`${km} quilômetros`} />
+      <View style={estilos.bikeLinha}>
+        <View style={estilos.bikeItem}>
+          <ThemedText style={[estilos.bikeValor, { color: tema.onHeroi }]}>
+            {minutos > 0 ? formatarDuracao(minutos) : '0 min'}
+          </ThemedText>
+          <ThemedText type="small" style={{ color: tema.onHeroiSuave }}>
+            Tempo pedalando
+          </ThemedText>
+        </View>
+        <View style={estilos.bikeItem}>
+          <ThemedText style={[estilos.bikeValor, { color: tema.onHeroi }]}>
+            {ultima.metros > 0 ? formatarDistancia(ultima.metros) : formatarDuracao(ultima.minutos)}
+          </ThemedText>
+          <ThemedText type="small" style={{ color: tema.onHeroiSuave }}>
+            Última: {quando}
+          </ThemedText>
+        </View>
+      </View>
+      <BotaoHeroi
+        rotulo="Ver pedaladas"
+        onPress={() =>
+          router.navigate({ pathname: '/detalhes/saude', params: { tipo: 'atividades' } })
+        }
+      />
+    </Heroi>
+  );
+}
+
 function HeroiPassos({ passos, meta }: { passos: PassosDia[]; meta: number }) {
   const hoje = passos.find((p) => p.dia === chaveDia())?.passos ?? 0;
   const falta = Math.max(0, meta - hoje);
@@ -393,3 +472,9 @@ function HeroiPassos({ passos, meta }: { passos: PassosDia[]; meta: number }) {
     </Heroi>
   );
 }
+
+const estilos = StyleSheet.create({
+  bikeLinha: { flexDirection: 'row', gap: Spacing.two },
+  bikeItem: { flex: 1, gap: 2 },
+  bikeValor: { fontSize: 18, lineHeight: 23, fontWeight: 600, fontVariant: ['tabular-nums'] },
+});

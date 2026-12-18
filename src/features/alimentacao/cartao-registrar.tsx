@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Keyboard,
   Pressable,
@@ -11,6 +10,7 @@ import {
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import { Carregando } from '@/components/carregando';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Cartao } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -192,7 +192,7 @@ export function CartaoRegistrar({
                 opacity: !texto.trim() ? 0.4 : pressed ? 0.75 : 1,
               },
             ]}>
-            {estimando ? <ActivityIndicator color={tema.onPrimary} /> : null}
+            {estimando ? <Carregando cor={tema.onPrimary} largura={56} /> : null}
             <ThemedText type="smallBold" style={{ color: tema.onPrimary }}>
               {estimando ? 'Estimando…' : 'Estimar com IA'}
             </ThemedText>

@@ -1,12 +1,14 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 
+import { Carregando } from '@/components/carregando';
 import { CartaoAparencia } from '@/components/cartao-aparencia';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Campo, Cartao, Segmentos, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { buscarPerfil, salvarPerfil } from '@/db/perfil';
 import {
   ErroGemini,
@@ -68,6 +70,7 @@ function mostrarData(iso: string | null) {
 }
 
 export default function TelaAjustes() {
+  const tema = useTheme();
   const db = useSQLiteContext();
   const [form, setForm] = useState<Form | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -379,7 +382,7 @@ export default function TelaAjustes() {
                 style={estilos.flex}
               />
             </View>
-            {testando ? <ActivityIndicator /> : null}
+            {testando ? <Carregando cor={tema.primary} /> : null}
           </Cartao>
 
           <Cartao titulo="Backup">

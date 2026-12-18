@@ -29,6 +29,9 @@ export const Colors = {
     /** Painel do Peso: violeta que puxa para o anil */
     pesoTopo: '#9A6BFF',
     pesoBase: '#4F3BD1',
+    /** Painel da bike: verde-água que puxa para o petróleo */
+    bikeTopo: '#25C9A0',
+    bikeBase: '#0B7273',
     agua: '#0A7FD1',
     peso: '#6E47E0',
     comida: '#D93E66',
@@ -55,6 +58,8 @@ export const Colors = {
     comidaBase: '#B02D5C',
     pesoTopo: '#8456F0',
     pesoBase: '#3F2DB0',
+    bikeTopo: '#1AA886',
+    bikeBase: '#095A5C',
     agua: '#45B4F5',
     peso: '#A88BFA',
     comida: '#F27299',

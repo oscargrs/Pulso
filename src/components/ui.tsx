@@ -4,7 +4,6 @@
  */
 import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Keyboard,
   Pressable,
   StyleSheet,
@@ -34,14 +33,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Carregando } from '@/components/carregando';
 import { ThemedText } from '@/components/themed-text';
-import {
-  FonteTitulo,
-  MaxContentWidth,
-  Radius,
-  Spacing,
-  type ThemeColor,
-} from '@/constants/theme';
+import { FonteTitulo, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -308,7 +302,7 @@ export function Tela({
               {acao}
             </View>
             {carregando ? (
-              <ActivityIndicator style={{ marginTop: Spacing.five }} />
+              <Carregando cor={FUNDOS[tom][0]} style={{ marginTop: Spacing.six }} />
             ) : (
               <Animated.View entering={FadeIn.duration(280)} style={estilos.pilha}>
                 {children}
@@ -510,6 +504,7 @@ const TONS_HEROI = {
   agua: ['heroiTopo', 'heroiBase'],
   comida: ['comidaTopo', 'comidaBase'],
   peso: ['pesoTopo', 'pesoBase'],
+  bike: ['bikeTopo', 'bikeBase'],
 } as const;
 
 /**
