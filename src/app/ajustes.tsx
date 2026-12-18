@@ -1,12 +1,21 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Campo, Cartao, Segmentos, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { buscarPerfil, salvarPerfil } from '@/db/perfil';
+import {
+  ErroGemini,
+  lerChaveGemini,
+  lerModeloGemini,
+  MODELO_PADRAO,
+  salvarChaveGemini,
+  salvarModeloGemini,
+  testarGemini,
+} from '@/features/alimentacao/gemini';
 import { exportarBackup, importarBackup } from '@/lib/backup';
 import { lerNumero } from '@/lib/numeros';
 
@@ -17,6 +26,7 @@ type Form = {
   sexo: 'M' | 'F' | '';
   metaAgua: string;
   metaPeso: string;
+  metaKcal: string;
 };
 
 const numTexto = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
@@ -41,6 +51,10 @@ export default function TelaAjustes() {
   const db = useSQLiteContext();
   const [form, setForm] = useState<Form | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [temChave, setTemChave] = useState(false);
+  const [novaChave, setNovaChave] = useState('');
+  const [modelo, setModelo] = useState('');
+  const [testando, setTestando] = useState(false);
 
   const carregar = useCallback(async () => {
     const p = await buscarPerfil(db);
@@ -51,7 +65,11 @@ export default function TelaAjustes() {
       sexo: p.sexo ?? '',
       metaAgua: String(p.meta_agua_ml),
       metaPeso: numTexto(p.meta_peso_kg),
+      metaKcal: p.meta_kcal ? String(p.meta_kcal) : '',
     });
+    setTemChave(!!(await lerChaveGemini()));
+    const m = await lerModeloGemini(db);
+    setModelo(m === MODELO_PADRAO ? '' : m);
   }, [db]);
 
   useFocusEffect(
@@ -69,6 +87,7 @@ export default function TelaAjustes() {
     const metaAgua = lerNumero(form.metaAgua);
     const metaPeso = form.metaPeso.trim() ? lerNumero(form.metaPeso) : null;
     const nascimento = form.nascimento.trim() ? lerData(form.nascimento) : null;
+    const metaKcal = form.metaKcal.trim() ? lerNumero(form.metaKcal) : null;
 
     const erros: string[] = [];
     if (form.altura.trim() && (altura === null || altura < 50 || altura > 250))
@@ -77,6 +96,8 @@ export default function TelaAjustes() {
       erros.push('Meta de água deve estar entre 500 e 8000 ml.');
     if (form.metaPeso.trim() && (metaPeso === null || metaPeso < 20 || metaPeso > 400))
       erros.push('Meta de peso deve estar entre 20 e 400 kg.');
+    if (form.metaKcal.trim() && (metaKcal === null || metaKcal < 800 || metaKcal > 6000))
+      erros.push('Meta de calorias deve estar entre 800 e 6000 kcal.');
     if (form.nascimento.trim() && !nascimento) erros.push('Data de nascimento no formato dd/mm/aaaa.');
     if (erros.length) {
       Alert.alert('Confira os dados', erros.join('\n'));
@@ -90,8 +111,46 @@ export default function TelaAjustes() {
       sexo: form.sexo || null,
       meta_agua_ml: Math.round(metaAgua!),
       meta_peso_kg: metaPeso,
+      meta_kcal: metaKcal === null ? null : Math.round(metaKcal),
     });
     Alert.alert('Pronto', 'Perfil salvo.');
+  };
+
+  const salvarIa = async () => {
+    const chave = novaChave.trim();
+    setTestando(true);
+    try {
+      const chaveParaTestar = chave || (await lerChaveGemini());
+      if (!chaveParaTestar) {
+        Alert.alert('Falta a chave', 'Cole sua chave do Gemini antes de salvar.');
+        return;
+      }
+      await testarGemini(chaveParaTestar, modelo || MODELO_PADRAO);
+      if (chave) await salvarChaveGemini(chave);
+      await salvarModeloGemini(db, modelo);
+      setNovaChave('');
+      setTemChave(true);
+      Alert.alert('Pronto', 'A chave funcionou e foi salva neste celular.');
+    } catch (e) {
+      const msg = e instanceof ErroGemini ? e.message : String((e as Error).message ?? e);
+      Alert.alert('Não funcionou', msg);
+    } finally {
+      setTestando(false);
+    }
+  };
+
+  const removerChave = () => {
+    Alert.alert('Remover chave', 'A estimativa por IA deixa de funcionar até cadastrar outra.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Remover',
+        style: 'destructive',
+        onPress: async () => {
+          await salvarChaveGemini(null);
+          setTemChave(false);
+        },
+      },
+    ]);
   };
 
   const exportar = async () => {
@@ -189,9 +248,65 @@ export default function TelaAjustes() {
                 style={estilos.flex}
               />
             </View>
+            <Campo
+              rotulo="Calorias por dia (kcal)"
+              value={form.metaKcal}
+              onChangeText={mudar('metaKcal')}
+              keyboardType="number-pad"
+              placeholder="vazio = estimar pelo perfil e peso"
+            />
           </Cartao>
 
           <Botao rotulo="Salvar" onPress={salvar} />
+
+          <Cartao titulo="Estimativa de comida (IA)">
+            <ThemedText type="small" themeColor="textSecondary">
+              Usa o Gemini do Google para estimar calorias a partir do que você descreve. A chave
+              é gratuita e fica guardada só neste celular, fora do backup. No plano gratuito o
+              Google pode usar o texto enviado para melhorar os modelos.
+            </ThemedText>
+            <Botao
+              rotulo="Pegar uma chave grátis"
+              variante="texto"
+              onPress={() => Linking.openURL('https://aistudio.google.com/apikey')}
+            />
+            <Campo
+              rotulo={temChave ? 'Chave salva. Cole outra para trocar' : 'Chave do Gemini'}
+              value={novaChave}
+              onChangeText={setNovaChave}
+              placeholder={temChave ? '••••••••' : 'Cole aqui'}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Campo
+              rotulo="Modelo (avançado)"
+              value={modelo}
+              onChangeText={setModelo}
+              placeholder={MODELO_PADRAO}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <View style={estilos.linha}>
+              {temChave ? (
+                <Botao
+                  rotulo="Remover chave"
+                  variante="secundario"
+                  onPress={removerChave}
+                  desabilitado={testando}
+                  style={estilos.flex}
+                />
+              ) : null}
+              <Botao
+                rotulo="Testar e salvar"
+                cor="comida"
+                onPress={salvarIa}
+                desabilitado={testando || (!novaChave.trim() && !temChave)}
+                style={estilos.flex}
+              />
+            </View>
+            {testando ? <ActivityIndicator /> : null}
+          </Cartao>
 
           <Cartao titulo="Backup">
             <ThemedText type="small" themeColor="textSecondary">

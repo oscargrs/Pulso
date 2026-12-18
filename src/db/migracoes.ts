@@ -50,6 +50,49 @@ const MIGRACOES: string[] = [
     config TEXT NOT NULL DEFAULT '{}'
   );
   `,
+
+  // v2: alimentação
+  `
+  ALTER TABLE perfil ADD COLUMN meta_kcal INTEGER;
+
+  CREATE TABLE config (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+  );
+
+  CREATE TABLE refeicoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo TEXT NOT NULL CHECK (tipo IN ('cafe', 'almoco', 'lanche', 'jantar', 'outro')),
+    data_hora TEXT NOT NULL,
+    descricao TEXT NOT NULL DEFAULT '',
+    origem TEXT NOT NULL DEFAULT 'manual' CHECK (origem IN ('ia', 'manual', 'frequente'))
+  );
+  CREATE INDEX idx_refeicoes_data_hora ON refeicoes (data_hora);
+
+  CREATE TABLE refeicao_itens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    refeicao_id INTEGER NOT NULL REFERENCES refeicoes (id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    quantidade TEXT NOT NULL DEFAULT '',
+    kcal REAL NOT NULL DEFAULT 0,
+    proteina_g REAL NOT NULL DEFAULT 0,
+    carbo_g REAL NOT NULL DEFAULT 0,
+    gordura_g REAL NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_refeicao_itens_refeicao ON refeicao_itens (refeicao_id);
+
+  CREATE TABLE comidas_frequentes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    quantidade TEXT NOT NULL DEFAULT '',
+    kcal REAL NOT NULL DEFAULT 0,
+    proteina_g REAL NOT NULL DEFAULT 0,
+    carbo_g REAL NOT NULL DEFAULT 0,
+    gordura_g REAL NOT NULL DEFAULT 0,
+    usos INTEGER NOT NULL DEFAULT 0,
+    ultimo_uso TEXT
+  );
+  `,
 ];
 
 export async function migrar(db: SQLiteDatabase) {

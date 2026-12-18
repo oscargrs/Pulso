@@ -22,6 +22,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="drop.fill" md="water_drop" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="comida">
+        <NativeTabs.Trigger.Label>Comida</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="fork.knife" md="restaurant" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="peso">
         <NativeTabs.Trigger.Label>Peso</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="scalemass.fill" md="monitor_weight" />

@@ -7,11 +7,12 @@ export type Perfil = {
   sexo: 'M' | 'F' | null;
   meta_agua_ml: number;
   meta_peso_kg: number | null;
+  meta_kcal: number | null;
 };
 
 export async function buscarPerfil(db: SQLiteDatabase): Promise<Perfil> {
   const p = await db.getFirstAsync<Perfil>(
-    'SELECT nome, altura_cm, data_nascimento, sexo, meta_agua_ml, meta_peso_kg FROM perfil WHERE id = 1'
+    'SELECT nome, altura_cm, data_nascimento, sexo, meta_agua_ml, meta_peso_kg, meta_kcal FROM perfil WHERE id = 1'
   );
   if (!p) throw new Error('Perfil não encontrado');
   return p;

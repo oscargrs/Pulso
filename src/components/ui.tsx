@@ -2,14 +2,16 @@
  * Componentes básicos compartilhados por todas as telas.
  * Use estes em vez de recriar estilos em cada módulo.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
+  type ScrollViewInstance,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -19,6 +21,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+/**
+ * O Android redimensiona a janela quando o teclado abre, mas o ScrollView não rola sozinho
+ * até o campo focado. A Tela ativa registra aqui uma função que faz essa rolagem.
+ */
+let rolarAteCampoFocado: (() => void) | null = null;
+
+/** Chame no onFocus de um TextInput próprio (o Campo já chama). */
+export function mostrarCampoFocado() {
+  setTimeout(() => rolarAteCampoFocado?.(), 150);
+}
 
 /** Tela com rolagem, título e espaço para a barra de abas */
 export function Tela({
@@ -33,10 +46,39 @@ export function Tela({
   carregando?: boolean;
 }) {
   const tema = useTheme();
+  const rolagem = useRef<ScrollViewInstance>(null);
+  const posicao = useRef(0);
+
+  useEffect(() => {
+    const rolar = () => {
+      const campo = TextInput.State.currentlyFocusedInput();
+      const teclado = Keyboard.metrics();
+      if (!campo || !teclado || !rolagem.current) return;
+      campo.measureInWindow((_x, y, _l, altura) => {
+        const folga = Spacing.five;
+        const excesso = y + altura + folga - teclado.screenY;
+        if (excesso > 0) {
+          rolagem.current?.scrollTo({ y: posicao.current + excesso, animated: true });
+        }
+      });
+    };
+    rolarAteCampoFocado = rolar;
+    const inscricao = Keyboard.addListener('keyboardDidShow', () => setTimeout(rolar, 50));
+    return () => {
+      inscricao.remove();
+      if (rolarAteCampoFocado === rolar) rolarAteCampoFocado = null;
+    };
+  }, []);
+
   return (
     <View style={[estilos.fundo, { backgroundColor: tema.background }]}>
       <SafeAreaView edges={['top']} style={estilos.fundo}>
         <ScrollView
+          ref={rolagem}
+          onScroll={(e) => {
+            posicao.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={32}
           contentContainerStyle={estilos.conteudo}
           keyboardShouldPersistTaps="handled">
           <View style={estilos.cabecalho}>
@@ -156,6 +198,10 @@ export function Campo({
       <TextInput
         placeholderTextColor={tema.textSecondary}
         {...props}
+        onFocus={(e) => {
+          props.onFocus?.(e);
+          if (Keyboard.isVisible()) mostrarCampoFocado();
+        }}
         style={[
           estilos.campo,
           { color: tema.text, borderColor: tema.border, backgroundColor: tema.background },

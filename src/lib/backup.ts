@@ -6,7 +6,17 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { chaveDia } from '@/lib/datas';
 
 /** Tabelas incluídas no backup. Ao criar uma tabela nova, adicione aqui. */
-const TABELAS = ['perfil', 'agua_registros', 'recipientes', 'pesagens', 'lembretes'] as const;
+const TABELAS = [
+  'perfil',
+  'agua_registros',
+  'recipientes',
+  'pesagens',
+  'lembretes',
+  'config',
+  'refeicoes',
+  'refeicao_itens',
+  'comidas_frequentes',
+] as const;
 
 type Backup = {
   app: 'pulso';

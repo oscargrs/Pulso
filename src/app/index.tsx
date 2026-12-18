@@ -8,9 +8,10 @@ import { BarraProgresso, Botao, Cartao, Destaque, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { buscarPerfil } from '@/db/perfil';
 import { adicionarAgua, totalAguaDoDia } from '@/features/agua/dados';
+import { metaKcal, totaisDoDia, type Macros } from '@/features/alimentacao/dados';
 import { tendenciaSemanal, ultimaPesagem, type Pesagem } from '@/features/peso/dados';
 import { chaveDia, DIAS_SEMANA_LONGOS, formatarHora } from '@/lib/datas';
-import { formatarDecimal, formatarMl } from '@/lib/numeros';
+import { formatarDecimal, formatarInteiro, formatarMl } from '@/lib/numeros';
 
 type Resumo = {
   nome: string;
@@ -18,6 +19,8 @@ type Resumo = {
   metaAguaMl: number;
   pesagem: Pesagem | null;
   tendencia: number | null;
+  comida: Macros;
+  metaKcal: number | null;
 };
 
 function saudacao(nome: string) {
@@ -31,13 +34,23 @@ export default function TelaHoje() {
   const [resumo, setResumo] = useState<Resumo | null>(null);
 
   const carregar = useCallback(async () => {
-    const [perfil, aguaMl, pesagem, tendencia] = await Promise.all([
+    const [perfil, aguaMl, pesagem, tendencia, comida, meta] = await Promise.all([
       buscarPerfil(db),
       totalAguaDoDia(db, chaveDia()),
       ultimaPesagem(db),
       tendenciaSemanal(db),
+      totaisDoDia(db, chaveDia()),
+      metaKcal(db),
     ]);
-    setResumo({ nome: perfil.nome, aguaMl, metaAguaMl: perfil.meta_agua_ml, pesagem, tendencia });
+    setResumo({
+      nome: perfil.nome,
+      aguaMl,
+      metaAguaMl: perfil.meta_agua_ml,
+      pesagem,
+      tendencia,
+      comida,
+      metaKcal: meta?.kcal ?? null,
+    });
   }, [db]);
 
   useFocusEffect(
@@ -80,6 +93,24 @@ export default function TelaHoje() {
               <Botao rotulo="+500 ml" variante="secundario" onPress={() => beber(500)} style={estilos.flex} />
               <Botao rotulo="Mais" cor="agua" onPress={() => router.navigate('/agua')} style={estilos.flex} />
             </View>
+          </Cartao>
+
+          <Cartao titulo="Comida">
+            <View style={estilos.linha}>
+              <Destaque
+                valor={`${formatarInteiro(resumo.comida.kcal)} kcal`}
+                rotulo={resumo.metaKcal ? `de ${formatarInteiro(resumo.metaKcal)} kcal` : 'hoje'}
+                cor="comida"
+              />
+              <ThemedText type="small" themeColor="textSecondary" style={estilos.direita}>
+                P {formatarInteiro(resumo.comida.proteina_g)} g · C {formatarInteiro(resumo.comida.carbo_g)} g
+                {'\n'}G {formatarInteiro(resumo.comida.gordura_g)} g
+              </ThemedText>
+            </View>
+            {resumo.metaKcal ? (
+              <BarraProgresso fracao={resumo.comida.kcal / resumo.metaKcal} cor="comida" />
+            ) : null}
+            <Botao rotulo="Registrar refeição" cor="comida" onPress={() => router.navigate('/comida')} />
           </Cartao>
 
           <Cartao titulo="Peso">
