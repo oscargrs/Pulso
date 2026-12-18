@@ -7,7 +7,7 @@ import { Cartao, Destaque, Segmentos, Vazio } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { chaveDia, formatarDiaCurto, DIAS_SEMANA, deIsoLocal } from '@/lib/datas';
-import { formatarDecimal, formatarInteiro, formatarMl } from '@/lib/numeros';
+import { formatarMl } from '@/lib/numeros';
 
 import type { TotalDia } from './dados';
 
@@ -26,9 +26,8 @@ function topoDoGrafico(maior: number, meta: number): number {
 function rotuloEixo(valor: string): string {
   const n = Number(valor);
   if (!Number.isFinite(n) || n === 0) return '0';
-  if (n < 1000) return formatarInteiro(n);
   const litros = n / 1000;
-  return `${Number.isInteger(litros) ? litros : formatarDecimal(litros)} L`;
+  return `${litros.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L`;
 }
 
 export function HistoricoAgua({
@@ -117,8 +116,9 @@ export function HistoricoAgua({
               showReferenceLine1={meta > 0}
               referenceLine1Position={meta}
               referenceLine1Config={{
-                color: tema.text,
-                thickness: 1,
+                color: tema.textSecondary,
+                type: 'dashed',
+                thickness: 1.5,
                 dashWidth: 4,
                 dashGap: 4,
               }}

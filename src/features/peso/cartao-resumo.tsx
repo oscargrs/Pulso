@@ -67,7 +67,7 @@ export function CartaoResumo({ resumo }: { resumo: ResumoPeso }) {
         <View style={estilos.item}>
           <Destaque
             valor={formatarKg(resumo.atual)}
-            rotulo={resumo.atualEhHoje ? 'Hoje de manhã' : 'Última pesagem'}
+            rotulo={resumo.atualEhHoje ? 'Primeira de hoje' : 'Última pesagem'}
             cor="peso"
           />
         </View>
