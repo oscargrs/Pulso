@@ -1,98 +1,122 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BarraProgresso, Botao, Cartao, Destaque, Tela } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { buscarPerfil } from '@/db/perfil';
+import { adicionarAgua, totalAguaDoDia } from '@/features/agua/dados';
+import { tendenciaSemanal, ultimaPesagem, type Pesagem } from '@/features/peso/dados';
+import { chaveDia, DIAS_SEMANA_LONGOS, formatarHora } from '@/lib/datas';
+import { formatarDecimal, formatarMl } from '@/lib/numeros';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+type Resumo = {
+  nome: string;
+  aguaMl: number;
+  metaAguaMl: number;
+  pesagem: Pesagem | null;
+  tendencia: number | null;
+};
+
+function saudacao(nome: string) {
+  const h = new Date().getHours();
+  const parte = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  return nome ? `${parte}, ${nome}` : parte;
+}
+
+export default function TelaHoje() {
+  const db = useSQLiteContext();
+  const [resumo, setResumo] = useState<Resumo | null>(null);
+
+  const carregar = useCallback(async () => {
+    const [perfil, aguaMl, pesagem, tendencia] = await Promise.all([
+      buscarPerfil(db),
+      totalAguaDoDia(db, chaveDia()),
+      ultimaPesagem(db),
+      tendenciaSemanal(db),
+    ]);
+    setResumo({ nome: perfil.nome, aguaMl, metaAguaMl: perfil.meta_agua_ml, pesagem, tendencia });
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+    }, [carregar])
+  );
+
+  const beber = async (ml: number) => {
+    await adicionarAgua(db, ml);
+    await carregar();
+  };
+
+  const hoje = new Date();
+  const dataTexto = `${DIAS_SEMANA_LONGOS[hoje.getDay()]}, ${hoje.toLocaleDateString('pt-BR', {
+    day: 'numeric',
+    month: 'long',
+  })}`;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <Tela titulo={saudacao(resumo?.nome ?? '')} subtitulo={dataTexto} carregando={!resumo}>
+      {resumo ? (
+        <>
+          <Cartao titulo="Água">
+            <View style={estilos.linha}>
+              <Destaque
+                valor={formatarMl(resumo.aguaMl)}
+                rotulo={`de ${formatarMl(resumo.metaAguaMl)}`}
+                cor="agua"
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {resumo.aguaMl >= resumo.metaAguaMl
+                  ? 'Meta batida'
+                  : `Faltam ${formatarMl(resumo.metaAguaMl - resumo.aguaMl)}`}
+              </ThemedText>
+            </View>
+            <BarraProgresso fracao={resumo.aguaMl / resumo.metaAguaMl} cor="agua" />
+            <View style={estilos.botoes}>
+              <Botao rotulo="+200 ml" variante="secundario" onPress={() => beber(200)} style={estilos.flex} />
+              <Botao rotulo="+500 ml" variante="secundario" onPress={() => beber(500)} style={estilos.flex} />
+              <Botao rotulo="Mais" cor="agua" onPress={() => router.navigate('/agua')} style={estilos.flex} />
+            </View>
+          </Cartao>
+
+          <Cartao titulo="Peso">
+            {resumo.pesagem ? (
+              <View style={estilos.linha}>
+                <Destaque
+                  valor={`${formatarDecimal(resumo.pesagem.kg)} kg`}
+                  rotulo={
+                    resumo.pesagem.data_hora.startsWith(chaveDia())
+                      ? `Hoje às ${formatarHora(resumo.pesagem.data_hora)}`
+                      : 'Última pesagem'
+                  }
+                  cor="peso"
+                />
+                {resumo.tendencia !== null ? (
+                  <ThemedText type="small" themeColor="textSecondary" style={estilos.direita}>
+                    {resumo.tendencia > 0 ? '+' : ''}
+                    {formatarDecimal(resumo.tendencia)} kg{'\n'}na semana
+                  </ThemedText>
+                ) : null}
+              </View>
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                Nenhuma pesagem ainda.
+              </ThemedText>
+            )}
+            <Botao rotulo="Registrar peso" cor="peso" onPress={() => router.navigate('/peso')} />
+          </Cartao>
+        </>
+      ) : null}
+    </Tela>
   );
 }
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+const estilos = StyleSheet.create({
+  linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  botoes: { flexDirection: 'row', gap: Spacing.two },
+  flex: { flex: 1 },
+  direita: { textAlign: 'right' },
 });

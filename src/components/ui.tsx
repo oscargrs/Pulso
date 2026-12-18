@@ -1,0 +1,284 @@
+/**
+ * Componentes básicos compartilhados por todas as telas.
+ * Use estes em vez de recriar estilos em cada módulo.
+ */
+import type { ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/themed-text';
+import { BottomTabInset, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+/** Tela com rolagem, título e espaço para a barra de abas */
+export function Tela({
+  titulo,
+  subtitulo,
+  children,
+  carregando,
+}: {
+  titulo: string;
+  subtitulo?: string;
+  children: ReactNode;
+  carregando?: boolean;
+}) {
+  const tema = useTheme();
+  return (
+    <View style={[estilos.fundo, { backgroundColor: tema.background }]}>
+      <SafeAreaView edges={['top']} style={estilos.fundo}>
+        <ScrollView
+          contentContainerStyle={estilos.conteudo}
+          keyboardShouldPersistTaps="handled">
+          <View style={estilos.cabecalho}>
+            <ThemedText style={estilos.titulo}>{titulo}</ThemedText>
+            {subtitulo ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                {subtitulo}
+              </ThemedText>
+            ) : null}
+          </View>
+          {carregando ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : children}
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+export function Cartao({
+  children,
+  titulo,
+  acao,
+  style,
+}: {
+  children: ReactNode;
+  titulo?: string;
+  acao?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const tema = useTheme();
+  return (
+    <View
+      style={[
+        estilos.cartao,
+        { backgroundColor: tema.backgroundElement, borderColor: tema.border },
+        style,
+      ]}>
+      {titulo || acao ? (
+        <View style={estilos.cartaoCabecalho}>
+          {titulo ? <ThemedText type="smallBold">{titulo}</ThemedText> : <View />}
+          {acao}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+type VarianteBotao = 'primario' | 'secundario' | 'perigo' | 'texto';
+
+export function Botao({
+  rotulo,
+  onPress,
+  variante = 'primario',
+  cor,
+  desabilitado,
+  style,
+  compacto,
+}: {
+  rotulo: string;
+  onPress: () => void;
+  variante?: VarianteBotao;
+  /** cor de destaque (ex.: 'agua', 'peso'); padrão 'primary' */
+  cor?: ThemeColor;
+  desabilitado?: boolean;
+  style?: StyleProp<ViewStyle>;
+  compacto?: boolean;
+}) {
+  const tema = useTheme();
+  const destaque = tema[cor ?? 'primary'];
+  const fundo =
+    variante === 'primario'
+      ? destaque
+      : variante === 'perigo'
+        ? tema.perigo
+        : variante === 'secundario'
+          ? tema.backgroundSelected
+          : 'transparent';
+  const corTexto =
+    variante === 'primario' || variante === 'perigo'
+      ? tema.onPrimary
+      : variante === 'texto'
+        ? destaque
+        : tema.text;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      onPress={onPress}
+      disabled={desabilitado}
+      style={({ pressed }) => [
+        estilos.botao,
+        compacto && estilos.botaoCompacto,
+        { backgroundColor: fundo, opacity: desabilitado ? 0.4 : pressed ? 0.75 : 1 },
+        style,
+      ]}>
+      <ThemedText type="smallBold" style={{ color: corTexto }}>
+        {rotulo}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+export function Campo({
+  rotulo,
+  style,
+  ...props
+}: TextInputProps & { rotulo?: string; style?: StyleProp<ViewStyle> }) {
+  const tema = useTheme();
+  return (
+    <View style={[{ gap: Spacing.one }, style]}>
+      {rotulo ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {rotulo}
+        </ThemedText>
+      ) : null}
+      <TextInput
+        placeholderTextColor={tema.textSecondary}
+        {...props}
+        style={[
+          estilos.campo,
+          { color: tema.text, borderColor: tema.border, backgroundColor: tema.background },
+        ]}
+      />
+    </View>
+  );
+}
+
+/** Número grande com rótulo, para resumos */
+export function Destaque({
+  valor,
+  rotulo,
+  cor,
+}: {
+  valor: string;
+  rotulo: string;
+  cor?: ThemeColor;
+}) {
+  const tema = useTheme();
+  return (
+    <View style={{ gap: Spacing.half }}>
+      <ThemedText style={[estilos.destaque, cor && { color: tema[cor] }]}>{valor}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {rotulo}
+      </ThemedText>
+    </View>
+  );
+}
+
+export function BarraProgresso({ fracao, cor = 'primary' }: { fracao: number; cor?: ThemeColor }) {
+  const tema = useTheme();
+  const f = Math.max(0, Math.min(1, fracao));
+  return (
+    <View style={[estilos.trilho, { backgroundColor: tema.backgroundSelected }]}>
+      <View style={[estilos.preenchido, { width: `${f * 100}%`, backgroundColor: tema[cor] }]} />
+    </View>
+  );
+}
+
+/** Seletor de opções em pílulas (ex.: Semana / Mês / Ano) */
+export function Segmentos<T extends string>({
+  opcoes,
+  valor,
+  onChange,
+}: {
+  opcoes: { valor: T; rotulo: string }[];
+  valor: T;
+  onChange: (v: T) => void;
+}) {
+  const tema = useTheme();
+  return (
+    <View style={[estilos.segmentos, { backgroundColor: tema.backgroundSelected }]}>
+      {opcoes.map((o) => {
+        const ativo = o.valor === valor;
+        return (
+          <Pressable
+            key={o.valor}
+            accessibilityRole="button"
+            accessibilityState={{ selected: ativo }}
+            onPress={() => onChange(o.valor)}
+            style={[estilos.segmento, ativo && { backgroundColor: tema.backgroundElement }]}>
+            <ThemedText type="small" themeColor={ativo ? 'text' : 'textSecondary'}>
+              {o.rotulo}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Vazio({ texto }: { texto: string }) {
+  return (
+    <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+      {texto}
+    </ThemedText>
+  );
+}
+
+const estilos = StyleSheet.create({
+  fundo: { flex: 1 },
+  conteudo: {
+    padding: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.four,
+    gap: Spacing.three,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+  },
+  cabecalho: { gap: Spacing.half, marginBottom: Spacing.one },
+  titulo: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+  cartao: {
+    borderRadius: Radius.medio,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.three,
+    gap: Spacing.three,
+  },
+  cartaoCabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  botao: {
+    minHeight: 48,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pequeno,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botaoCompacto: { minHeight: 44, paddingHorizontal: Spacing.two },
+  campo: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: Radius.pequeno,
+    paddingHorizontal: Spacing.three,
+    fontSize: 16,
+  },
+  destaque: { fontSize: 32, lineHeight: 38, fontWeight: 700 },
+  trilho: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  preenchido: { height: '100%', borderRadius: 5 },
+  segmentos: { flexDirection: 'row', borderRadius: Radius.pequeno, padding: 3 },
+  segmento: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pequeno - 3,
+  },
+});

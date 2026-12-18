@@ -1,56 +1,37 @@
-# Welcome to your Expo app 👋
+# Pulso
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App Android de saúde para uso em casa: água, peso e, nas próximas fases, alimentação com IA, atividades do Strava e dados da pulseira via Health Connect. Tudo fica salvo no próprio celular.
 
-## Get started
+## Rodar
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Precisa de Node, JDK 17 e Android SDK (com um emulador ou celular em modo depuração).
 
 ```bash
-npm run reset-project
+npm install
+npx expo run:android   # compila o app de desenvolvimento e abre no emulador/celular
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Depois da primeira compilação, `npx expo start` basta para mudanças só em JS.
 
-### Other setup steps
+## Estrutura
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```
+src/
+  app/              rotas (cada arquivo é uma aba)
+  components/ui.tsx componentes compartilhados (Tela, Cartao, Botao, Campo...)
+  db/               migrações e acesso ao perfil/lembretes
+  features/agua/    módulo de água (dados + tela)
+  features/peso/    módulo de peso (dados + tela)
+  lib/              datas, números, notificações, backup
+```
 
-## Learn more
+## Roteiro
 
-To learn more about developing your project with Expo, look at the following resources:
+1. ✅ Base, água, peso, tela Hoje, ajustes e backup
+2. Alimentação com IA (Gemini Flash)
+3. Health Connect (passos, sono, batimentos da Mi Band)
+4. Strava (caminhada e bike)
+5. Metas e sequências em todos os módulos
+6. Depois: login e nuvem, iPhone, widget
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Veja também [DECISOES.md](DECISOES.md).
