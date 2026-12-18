@@ -52,7 +52,7 @@ src/
 3. ✅ Health Connect (passos, sono, batimentos da Mi Band)
 4. ✅ Strava (caminhada e bike), pelo Health Connect
 5. ✅ APK para instalar nos celulares
-6. Metas e sequências em todos os módulos
+6. ✅ Metas e sequências (água, comida, peso, passos e exercício por semana)
 7. Depois: login e nuvem, iPhone, widget
 
 Veja também [DECISOES.md](DECISOES.md).

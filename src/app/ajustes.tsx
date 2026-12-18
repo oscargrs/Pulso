@@ -25,7 +25,14 @@ import {
   type Disponibilidade,
   type TipoDado,
 } from '@/features/saude/health-connect';
-import { lerMetaPassos, META_PASSOS_PADRAO, salvarMetaPassos } from '@/features/saude/metas';
+import {
+  lerMetaExercicioSemana,
+  lerMetaPassos,
+  META_EXERCICIO_PADRAO,
+  META_PASSOS_PADRAO,
+  salvarMetaExercicioSemana,
+  salvarMetaPassos,
+} from '@/features/saude/metas';
 import { exportarBackup, importarBackup } from '@/lib/backup';
 import { lerNumero } from '@/lib/numeros';
 
@@ -38,6 +45,7 @@ type Form = {
   metaPeso: string;
   metaKcal: string;
   metaPassos: string;
+  metaExercicio: string;
 };
 
 const numTexto = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
@@ -78,6 +86,7 @@ export default function TelaAjustes() {
       metaPeso: numTexto(p.meta_peso_kg),
       metaKcal: p.meta_kcal ? String(p.meta_kcal) : '',
       metaPassos: String(await lerMetaPassos(db)),
+      metaExercicio: String(await lerMetaExercicioSemana(db)),
     });
     setTemChave(!!(await lerChaveGemini()));
     const m = await lerModeloGemini(db);
@@ -101,6 +110,7 @@ export default function TelaAjustes() {
     const nascimento = form.nascimento.trim() ? lerData(form.nascimento) : null;
     const metaKcal = form.metaKcal.trim() ? lerNumero(form.metaKcal) : null;
     const metaPassos = form.metaPassos.trim() ? lerNumero(form.metaPassos) : null;
+    const metaExercicio = form.metaExercicio.trim() ? lerNumero(form.metaExercicio) : null;
 
     const erros: string[] = [];
     if (form.altura.trim() && (altura === null || altura < 50 || altura > 250))
@@ -113,6 +123,8 @@ export default function TelaAjustes() {
       erros.push('Meta de calorias deve estar entre 800 e 6000 kcal.');
     if (form.metaPassos.trim() && (metaPassos === null || metaPassos < 500 || metaPassos > 50000))
       erros.push('Meta de passos deve estar entre 500 e 50000.');
+    if (form.metaExercicio.trim() && (metaExercicio === null || metaExercicio < 10 || metaExercicio > 2000))
+      erros.push('Meta de exercício deve estar entre 10 e 2000 minutos por semana.');
     if (form.nascimento.trim() && !nascimento) erros.push('Data de nascimento no formato dd/mm/aaaa.');
     if (erros.length) {
       Alert.alert('Confira os dados', erros.join('\n'));
@@ -129,7 +141,13 @@ export default function TelaAjustes() {
       meta_kcal: metaKcal === null ? null : Math.round(metaKcal),
     });
     await salvarMetaPassos(db, metaPassos);
-    if (metaPassos === null) setForm({ ...form, metaPassos: String(META_PASSOS_PADRAO) });
+    await salvarMetaExercicioSemana(db, metaExercicio);
+    // Campo vazio volta para o padrão: mostra o valor que passou a valer
+    setForm({
+      ...form,
+      metaPassos: metaPassos === null ? String(META_PASSOS_PADRAO) : form.metaPassos,
+      metaExercicio: metaExercicio === null ? String(META_EXERCICIO_PADRAO) : form.metaExercicio,
+    });
     Alert.alert('Pronto', 'Perfil salvo.');
   };
 
@@ -278,6 +296,13 @@ export default function TelaAjustes() {
               onChangeText={mudar('metaPassos')}
               keyboardType="number-pad"
               placeholder={String(META_PASSOS_PADRAO)}
+            />
+            <Campo
+              rotulo="Exercício por semana (minutos)"
+              value={form.metaExercicio}
+              onChangeText={mudar('metaExercicio')}
+              keyboardType="number-pad"
+              placeholder={`${META_EXERCICIO_PADRAO} (recomendação da OMS)`}
             />
           </Cartao>
 

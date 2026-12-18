@@ -9,6 +9,8 @@ import { Spacing } from '@/constants/theme';
 import { buscarPerfil } from '@/db/perfil';
 import { adicionarAgua, totalAguaDoDia } from '@/features/agua/dados';
 import { metaKcal, totaisDoDia, type Macros } from '@/features/alimentacao/dados';
+import { CartaoSequencias } from '@/features/metas/cartao-sequencias';
+import { sequenciasLocais, sequenciasSaude, type Sequencia } from '@/features/metas/sequencias';
 import { tendenciaSemanal, ultimaPesagem, type Pesagem } from '@/features/peso/dados';
 import {
   formatarDuracao,
@@ -34,23 +36,29 @@ type Resumo = {
 /** Só aparece quando a pulseira está conectada pelo Health Connect. */
 type Saude = { passos: number | null; metaPassos: number; sono: SonoNoite | null };
 
-async function carregarSaude(db: Parameters<typeof lerMetaPassos>[0]): Promise<Saude | null> {
+async function carregarSaude(
+  db: Parameters<typeof lerMetaPassos>[0]
+): Promise<{ saude: Saude | null; sequencias: Sequencia[] }> {
   try {
     const liberados = await tiposLiberados();
-    if (!liberados.has('Steps') && !liberados.has('SleepSession')) return null;
+    const sequencias = await sequenciasSaude(db, liberados).catch(() => []);
+    if (!liberados.has('Steps') && !liberados.has('SleepSession')) return { saude: null, sequencias };
     const [passos, noites, metaPassos] = await Promise.all([
       liberados.has('Steps') ? passosPorDia(1, liberados) : null,
       sonoPorNoite(1, liberados),
       lerMetaPassos(db),
     ]);
     return {
-      passos: passos ? (passos[0]?.passos ?? 0) : null,
-      metaPassos,
-      sono: noites.at(-1) ?? null,
+      saude: {
+        passos: passos ? (passos[0]?.passos ?? 0) : null,
+        metaPassos,
+        sono: noites.at(-1) ?? null,
+      },
+      sequencias,
     };
   } catch {
     // Health Connect fora do ar não pode travar a tela Hoje
-    return null;
+    return { saude: null, sequencias: [] };
   }
 }
 
@@ -64,16 +72,20 @@ export default function TelaHoje() {
   const db = useSQLiteContext();
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [saude, setSaude] = useState<Saude | null>(null);
+  const [sequencias, setSequencias] = useState<Sequencia[]>([]);
+  const [sequenciasHc, setSequenciasHc] = useState<Sequencia[]>([]);
 
   const carregar = useCallback(async () => {
-    const [perfil, aguaMl, pesagem, tendencia, comida, meta] = await Promise.all([
+    const [perfil, aguaMl, pesagem, tendencia, comida, meta, locais] = await Promise.all([
       buscarPerfil(db),
       totalAguaDoDia(db, chaveDia()),
       ultimaPesagem(db),
       tendenciaSemanal(db),
       totaisDoDia(db, chaveDia()),
       metaKcal(db),
+      sequenciasLocais(db),
     ]);
+    setSequencias(locais);
     setResumo({
       nome: perfil.nome,
       aguaMl,
@@ -84,7 +96,9 @@ export default function TelaHoje() {
       metaKcal: meta?.kcal ?? null,
     });
     // Carrega depois, sem segurar o resto da tela
-    setSaude(await carregarSaude(db));
+    const hc = await carregarSaude(db);
+    setSaude(hc.saude);
+    setSequenciasHc(hc.sequencias);
   }, [db]);
 
   useFocusEffect(
@@ -183,6 +197,10 @@ export default function TelaHoje() {
             )}
             <Botao rotulo="Registrar peso" cor="peso" onPress={() => router.navigate('/peso')} />
           </Cartao>
+
+          {sequencias.length > 0 ? (
+            <CartaoSequencias sequencias={[...sequencias, ...sequenciasHc]} />
+          ) : null}
 
           {saude ? (
             <Cartao titulo="Saúde">

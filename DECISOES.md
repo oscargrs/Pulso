@@ -120,3 +120,25 @@ Tomei estas decisões sozinho enquanto você estava fora. Todas podem ser trocad
 - **Caminhos longos do Windows.** O projeto em `Documents\GitHub\pulso` passa do limite de 260 caracteres na compilação nativa. Por isso o script copia tudo para `C:\pb` e compila a parte em C++ em `C:\pc`. Se um dia você ativar os caminhos longos do Windows (registro `LongPathsEnabled`, precisa de administrador), essas cópias deixam de ser necessárias. Não ativei porque é uma configuração do sistema inteiro.
 - **A versão do app** vem de `app.json` (`expo.version`) e vai no nome do arquivo: `dist\Pulso-1.0.0.apk`. Para a próxima versão, aumente esse número e o `android.versionCode`.
 - **Testado:** o APK sai assinado com a chave do Pulso, para os dois tipos de processador ARM. Ele não roda no emulador do computador, que é x86 e não carrega bibliotecas ARM do React Native. Por isso testei uma variante x86 do mesmo build de release: o app abre sem o servidor de desenvolvimento, e água, peso, comida, a conexão com o Health Connect e as Atividades funcionam. **Ainda falta instalar num celular de verdade.**
+
+# Fase 6: Metas e sequências (18/12/2026)
+
+## O que conta como "cumprir a meta"
+- **Água:** chegar na meta do dia (Ajustes → Metas).
+- **Comida:** registrar pelo menos uma refeição no dia. Escolhi o hábito de registrar, e não "ficar dentro das calorias", porque a meta de calorias pode ser para emagrecer, manter ou ganhar peso, e um dia acima não deveria apagar semanas de registro. A barra de calorias continua na tela Hoje.
+- **Peso:** pesar-se no dia. A meta de peso desejado é de longo prazo e continua no gráfico da aba Peso.
+- **Passos:** chegar na meta de passos do dia (padrão 8.000).
+- **Exercício:** meta por **semana**, não por dia, porque ninguém treina todo dia. O padrão é 150 minutos por semana, a recomendação da OMS para adultos, e dá para mudar em Ajustes. A semana começa na segunda.
+
+## Regras da sequência
+- **Hoje ainda não conta contra.** Se a meta de hoje não foi cumprida, a sequência conta até ontem. Ela só quebra quando um dia inteiro passa sem cumprir. A bolinha de hoje fica tracejada enquanto ainda dá tempo.
+- **O histórico é julgado pela meta atual.** Se a meta de água mudar de 2 L para 3 L, os dias antigos passam a contar com 3 L. É mais simples de entender do que guardar a meta de cada dia.
+- **Recorde:** a maior sequência no histórico. Para água, comida e peso, olha 1 ano. Para passos e exercício, o que o Health Connect deixa ler (90 dias de passos e 13 semanas de exercício; o Health Connect costuma liberar só cerca de 30 dias antes da conexão).
+- **Nunca cumpriu:** aparece "Comece hoje" em vez de "0 dias". Sequência quebrada: "Recomece hoje", com o recorde ao lado.
+
+## Onde aparece
+- **Cartão "Sequências" na tela Hoje**, depois de Peso: uma linha por meta, com a sequência atual, o recorde, as bolinhas dos últimos 7 dias (ou 7 semanas) e o que falta hoje. Tocar numa linha abre a aba correspondente.
+- Passos e exercício só aparecem com o Health Connect conectado. Eles carregam depois do resto, para não atrasar a tela.
+
+## Testado
+- No emulador, com 30 dias de histórico de exemplo: água (6 seguidos, recorde 12), comida (11, recorde), peso (4), passos ("Recomece hoje", recorde 4) e exercício (5 semanas; mudando a meta para 60 min em Ajustes, a semana atual passou a contar e foi para 6). A tela temporária de dados de exemplo foi apagada antes do commit.
