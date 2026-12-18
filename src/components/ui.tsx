@@ -36,7 +36,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import {
-  BottomTabInset,
   FonteTitulo,
   MaxContentWidth,
   Radius,
@@ -765,7 +764,8 @@ const estilos = StyleSheet.create({
   pilha: { gap: Spacing.three },
   conteudo: {
     padding: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.four,
+    // a barra de abas já fica fora da área da tela; aqui só um respiro no fim
+    paddingBottom: Spacing.four,
     gap: Spacing.three,
     width: '100%',
     maxWidth: MaxContentWidth,

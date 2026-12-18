@@ -175,6 +175,7 @@ export default function TelaAgua() {
           icone={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }}
           cor="agua"
           titulo="Copos e garrafas"
+          detalhe="Os botões de quantidade lá de cima"
           valor={String(recipientes.length)}
           onPress={() => router.navigate('/detalhes/agua-recipientes')}
         />
@@ -182,6 +183,7 @@ export default function TelaAgua() {
           icone={{ ios: 'bell.fill', android: 'notifications' }}
           cor="comida"
           titulo="Lembretes"
+          detalhe="Avisos para beber água ao longo do dia"
           onPress={() => router.navigate('/detalhes/agua-lembretes')}
         />
       </Grupo>

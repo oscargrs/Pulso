@@ -109,6 +109,7 @@ export default function TelaPeso() {
               icone={{ ios: 'bell.fill', android: 'notifications' }}
               cor="comida"
               titulo="Lembrete de pesagem"
+              detalhe="Aviso para se pesar ao acordar"
               onPress={() => router.navigate('/detalhes/peso-lembrete')}
             />
           </Grupo>

@@ -186,4 +186,6 @@ O pedido: manter a identidade da abertura (logo branco no fundo azul), deixar o 
 - **Arrastar de verdade:** a tela acompanha o dedo; ao soltar, sai pelo lado e a próxima entra deslizando. Trocar pela barra de baixo usa a mesma entrada. Na primeira e na última aba ela só cede um pouco, como um elástico. A barra de progresso enche animada, e o conteúdo aparece com um esmaecer curto.
 - **Ajustes:** o nascimento só aceita números e as barras entram sozinhas. Feminino fica rosa e masculino azul quando escolhidos.
 - **Modelo do Gemini:** o padrão é `gemini-flash-latest`, um apelido do Google que sempre aponta para o Flash mais novo. Não é preciso trocar quando sai versão nova; o campo "Modelo" só serve para fixar uma versão específica.
+- **Listas com descrição em todos os itens.** Copos e garrafas, Lembretes e Lembrete de pesagem ganharam uma linha explicando o que abrem, como o Histórico já tinha.
+- **A rolagem termina no último item.** O espaço extra embaixo vinha de uma folga para a barra de abas, mas no Android a barra já fica fora da área da tela. Agora sobra só um respiro curto, e a tela que cabe inteira nem rola.
 
