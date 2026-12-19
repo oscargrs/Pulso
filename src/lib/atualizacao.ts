@@ -66,6 +66,8 @@ export function notasSimples(md: string, maxLinhas = 14): string {
       .replace(/^>\s*/, '')
       .replace(/^[-*]\s+/, '• ')
       .replace(/\*\*|__|`/g, '')
+      // itálico com um asterisco ou sublinhado: *Ajustes* → Ajustes
+      .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,:;!?]|$)/g, '$1$2')
       .replace(/\[([^\]]+)]\([^)]+\)/g, '$1');
     if (linha !== '' || (saida.at(-1) ?? '') !== '') saida.push(linha);
   }
