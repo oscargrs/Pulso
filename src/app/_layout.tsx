@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Abertura } from '@/components/abertura';
+import { VerificadorAtualizacao } from '@/components/aviso-atualizacao';
 import { migrar } from '@/db/migracoes';
 import { aplicarAparencia, lerAparencia } from '@/lib/aparencia';
 
@@ -28,6 +29,8 @@ export default function RootLayout() {
           <Abertura />
           {/* As abas ficam num grupo; Ajustes abre por cima delas (o Android aceita no máximo 5 abas). */}
           <Stack screenOptions={{ headerShown: false }} />
+          {/* Avisa quando há versão nova no GitHub */}
+          <VerificadorAtualizacao />
         </ThemeProvider>
       </SQLiteProvider>
     </GestureHandlerRootView>

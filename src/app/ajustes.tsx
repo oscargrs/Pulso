@@ -5,6 +5,7 @@ import { Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { Carregando } from '@/components/carregando';
 import { CartaoAparencia } from '@/components/cartao-aparencia';
+import { CartaoSobre } from '@/components/cartao-sobre';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Campo, Cartao, Segmentos, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -407,6 +408,8 @@ export default function TelaAjustes() {
               />
             </View>
           </Cartao>
+
+          <CartaoSobre />
         </>
       ) : null}
     </Tela>
