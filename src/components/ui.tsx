@@ -19,7 +19,6 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   Extrapolation,
-  FadeIn,
   interpolate,
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -36,6 +35,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Carregando } from '@/components/carregando';
 import { ThemedText } from '@/components/themed-text';
 import { FonteTitulo, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import type { Carga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -90,8 +90,12 @@ const VELOCIDADE_MINIMA = 600;
 /** Índice da última aba que ficou na frente, para saber de que lado a nova entra */
 let ultimaAba = -1;
 
-function irParaAba(indice: number) {
+function irParaAba(indice: number, deslocamento: SharedValue<number>) {
   router.navigate(ABAS[indice]);
+  // garante que a tela que saiu volte ao lugar, mesmo se a troca de aba não acontecer
+  setTimeout(() => {
+    if (ultimaAba !== indice) deslocamento.set(0);
+  }, 400);
 }
 
 /**
@@ -144,7 +148,7 @@ function useDeslizarEntreAbas() {
             -lado * width * 0.6,
             { duration: 150, easing: Easing.in(Easing.quad) },
             (terminou) => {
-              if (terminou) scheduleOnRN(irParaAba, destino);
+              if (terminou) scheduleOnRN(irParaAba, destino, deslocamento);
             }
           )
         );
@@ -210,12 +214,71 @@ function FundoDegrade({ tom, rolagem }: { tom: Tom; rolagem: SharedValue<number>
   );
 }
 
+/**
+ * Entrada do conteúdo: sobe alguns pixels até o lugar. De propósito não mexe na opacidade.
+ * Com `entering={FadeIn}` o conteúdo nascia transparente e, quando a animação não rodava
+ * (animações desligadas, celular ocupado), a tela ficava vazia até reiniciar o app.
+ */
+function Entrada({ children }: { children: ReactNode }) {
+  const y = useSharedValue(10);
+  useEffect(() => {
+    y.set(withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }));
+  }, [y]);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={[estilos.pilha, estilo]}>{children}</Animated.View>;
+}
+
+/** Símbolo de carregando, aviso de demora ou motivo do erro, com "Tentar de novo". */
+export function EstadoCarga({
+  carga,
+  cor,
+  textoDemora = 'Está demorando mais que o normal para ler os dados do celular.',
+}: {
+  carga?: Carga;
+  cor: string;
+  textoDemora?: string;
+}) {
+  if (carga?.erro) {
+    return (
+      <Cartao titulo="Não deu para carregar">
+        <ThemedText type="small" accessibilityLiveRegion="polite">
+          {carga.erro}
+        </ThemedText>
+        <Botao rotulo="Tentar de novo" onPress={() => void carga.recarregar()} />
+      </Cartao>
+    );
+  }
+  return (
+    <View style={estilos.carga}>
+      <Carregando cor={cor} />
+      {carga?.demorando ? (
+        <>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            accessibilityLiveRegion="polite"
+            style={estilos.cargaTexto}>
+            {textoDemora}
+          </ThemedText>
+          <Botao
+            rotulo="Tentar de novo"
+            variante="secundario"
+            onPress={() => void carga.recarregar()}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 /** Tela com rolagem, título e espaço para a barra de abas */
 export function Tela({
   titulo,
   subtitulo,
   children,
   carregando,
+  carga,
+  textoDemora,
   acao,
   voltar,
 }: {
@@ -223,6 +286,9 @@ export function Tela({
   subtitulo?: string;
   children: ReactNode;
   carregando?: boolean;
+  /** Situação da leitura (useCarga), para mostrar demora e erro em vez de ficar em branco */
+  carga?: Carga;
+  textoDemora?: string;
   /** Botão à direita do título. Nas abas, sem isto, aparece o de Ajustes. */
   acao?: ReactNode;
   /** Mostra o botão de voltar, para telas abertas por cima das abas */
@@ -311,11 +377,13 @@ export function Tela({
                 ) : null)}
             </View>
             {carregando ? (
-              <Carregando cor={FUNDOS[tom][0]} style={{ marginTop: Spacing.six }} />
+              <EstadoCarga carga={carga} cor={FUNDOS[tom][0]} textoDemora={textoDemora} />
             ) : (
-              <Animated.View entering={FadeIn.duration(280)} style={estilos.pilha}>
+              <Entrada>
+                {/* já havia dados na tela, mas a última leitura falhou */}
+                {carga?.erro ? <EstadoCarga carga={carga} cor={FUNDOS[tom][0]} /> : null}
                 {children}
-              </Animated.View>
+              </Entrada>
             )}
           </Animated.ScrollView>
         </SafeAreaView>
@@ -766,6 +834,8 @@ const estilos = StyleSheet.create({
   fundo: { flex: 1 },
   brilho: { ...StyleSheet.absoluteFill, bottom: '35%' },
   pilha: { gap: Spacing.three },
+  carga: { marginTop: Spacing.six, gap: Spacing.three },
+  cargaTexto: { textAlign: 'center' },
   conteudo: {
     padding: Spacing.three,
     // a barra de abas já fica fora da área da tela; aqui só um respiro no fim

@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { Tela } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import {
   adicionarRecipiente,
   apagarRecipiente,
@@ -17,24 +17,20 @@ export default function TelaRecipientes() {
 
   const carregar = useCallback(async () => setLista(await listarRecipientes(db)), [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void carregar();
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   return (
-    <Tela titulo="Copos e garrafas" voltar carregando={!lista}>
+    <Tela titulo="Copos e garrafas" voltar carregando={!lista} carga={carga}>
       {lista ? (
         <RecipientesAgua
           recipientes={lista}
           onAdicionar={async (nome, ml) => {
             await adicionarRecipiente(db, nome, ml);
-            await carregar();
+            await carga.recarregar();
           }}
           onApagar={async (id) => {
             await apagarRecipiente(db, id);
-            await carregar();
+            await carga.recarregar();
           }}
         />
       ) : null}

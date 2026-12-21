@@ -8,6 +8,7 @@ import { CartaoAparencia } from '@/components/cartao-aparencia';
 import { CartaoSobre } from '@/components/cartao-sobre';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Campo, Cartao, Segmentos, Tela } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buscarPerfil, salvarPerfil } from '@/db/perfil';
@@ -98,11 +99,7 @@ export default function TelaAjustes() {
     setModelo(m === MODELO_PADRAO ? '' : m);
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      carregar();
-    }, [carregar])
-  );
+  const carga = useCarga(carregar, { aoVoltarAoApp: false });
 
   const mudar = (campo: keyof Form) => (valor: string) =>
     setForm((f) => (f ? { ...f, [campo]: valor } : f));
@@ -246,7 +243,7 @@ export default function TelaAjustes() {
   };
 
   return (
-    <Tela titulo="Ajustes" carregando={!form} voltar>
+    <Tela titulo="Ajustes" carregando={!form} carga={carga} voltar>
       {form ? (
         <>
           <Cartao titulo="Perfil">

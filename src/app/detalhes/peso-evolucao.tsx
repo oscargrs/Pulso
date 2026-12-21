@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { Cartao, Tela, Vazio } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { buscarPerfil, type Perfil } from '@/db/perfil';
 import { CartaoResumo, calcularResumo } from '@/features/peso/cartao-resumo';
 import {
@@ -36,11 +36,7 @@ export default function TelaEvolucaoPeso() {
     setEstado({ ultima, serie, sequencia, perfil });
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      carregar().catch(() => {});
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   const resumo = estado
     ? calcularResumo(
@@ -53,7 +49,7 @@ export default function TelaEvolucaoPeso() {
     : null;
 
   return (
-    <Tela titulo="Evolução do peso" voltar carregando={!estado}>
+    <Tela titulo="Evolução do peso" voltar carregando={!estado} carga={carga}>
       {estado && resumo ? (
         <>
           <GraficoEvolucao serie={estado.serie} metaKg={estado.perfil?.meta_peso_kg ?? null} />

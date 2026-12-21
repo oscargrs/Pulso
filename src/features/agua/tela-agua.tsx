@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import {
@@ -16,6 +16,7 @@ import {
   RotulosHeroi,
   Tela,
 } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { Spacing } from '@/constants/theme';
 import { buscarPerfil } from '@/db/perfil';
 import { chaveDia, formatarHora } from '@/lib/datas';
@@ -58,11 +59,7 @@ export default function TelaAgua() {
     setCarregando(false);
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void carregar();
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   const total = registros.reduce((s, r) => s + r.ml, 0);
   const falta = Math.max(0, meta - total);
@@ -70,7 +67,7 @@ export default function TelaAgua() {
 
   async function adicionar(ml: number) {
     await adicionarAgua(db, ml);
-    await carregar();
+    await carga.recarregar();
   }
 
   const valorLivre = lerNumero(livre);
@@ -92,14 +89,14 @@ export default function TelaAgua() {
         style: 'destructive',
         onPress: async () => {
           await apagarRegistroAgua(db, r.id);
-          await carregar();
+          await carga.recarregar();
         },
       },
     ]);
   }
 
   return (
-    <Tela titulo="Água" carregando={carregando}>
+    <Tela titulo="Água" carregando={carregando} carga={carga}>
       <Heroi>
         <RotulosHeroi
           esquerda="Hoje"

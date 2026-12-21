@@ -1,10 +1,11 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Grupo, Linha, Tela } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { buscarPerfil } from '@/db/perfil';
 import { formatarHora } from '@/lib/datas';
 
@@ -44,15 +45,11 @@ export default function TelaPeso() {
     setEstado({ ultima, hoje, tendencia, metaKg: perfil?.meta_peso_kg ?? null });
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      carregar().catch(() => {});
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   async function salvar(kg: number) {
     await adicionarPesagem(db, kg);
-    await carregar();
+    await carga.recarregar();
   }
 
   function confirmarApagar(p: Pesagem) {
@@ -63,7 +60,7 @@ export default function TelaPeso() {
         style: 'destructive',
         onPress: () => {
           apagarPesagem(db, p.id)
-            .then(carregar)
+            .then(carga.recarregar)
             .catch(() => Alert.alert('Não deu para apagar', 'Tente de novo.'));
         },
       },
@@ -73,7 +70,7 @@ export default function TelaPeso() {
   const falta = estado?.ultima && estado.metaKg ? Math.abs(estado.ultima.kg - estado.metaKg) : null;
 
   return (
-    <Tela titulo="Peso" carregando={!estado}>
+    <Tela titulo="Peso" carregando={!estado} carga={carga}>
       {estado ? (
         <>
           <HeroiPeso ultima={estado.ultima} tendencia={estado.tendencia} onSalvar={salvar} />

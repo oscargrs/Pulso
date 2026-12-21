@@ -7,10 +7,14 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Abertura } from '@/components/abertura';
 import { VerificadorAtualizacao } from '@/components/aviso-atualizacao';
+import { TelaErro } from '@/components/tela-erro';
 import { migrar } from '@/db/migracoes';
 import { aplicarAparencia, lerAparencia } from '@/lib/aparencia';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Se algo quebrar (inclusive ao abrir o banco), mostra o motivo em vez de fechar o app. */
+export { TelaErro as ErrorBoundary };
 
 /** Prepara o banco e aplica o modo claro/escuro escolhido antes da primeira tela. */
 async function iniciar(db: SQLiteDatabase) {

@@ -4,7 +4,7 @@ import { HistoricoAlimentacao } from '@/features/alimentacao/historico-alimentac
 export default function TelaHistoricoComida() {
   return (
     <Tela titulo="Histórico de comida" voltar>
-      <HistoricoAlimentacao atualizacao={0} />
+      <HistoricoAlimentacao />
     </Tela>
   );
 }

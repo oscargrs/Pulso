@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -34,6 +34,7 @@ import {
   type SonoNoite,
 } from '@/features/saude/health-connect';
 import { lerMetaPassos } from '@/features/saude/metas';
+import { useCarga } from '@/hooks/use-carga';
 import { chaveDia, DIAS_SEMANA_LONGOS } from '@/lib/datas';
 import { formatarInteiro, formatarMl } from '@/lib/numeros';
 
@@ -126,20 +127,16 @@ export default function TelaHoje() {
     setSequenciasHc(hc.sequencias);
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      carregar();
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   const beber = async (ml: number) => {
     await adicionarAgua(db, ml);
-    await carregar();
+    await carga.recarregar();
   };
 
   const pesar = async (kg: number) => {
     await adicionarPesagem(db, kg);
-    await carregar();
+    await carga.recarregar();
   };
 
   const hoje = new Date();
@@ -153,7 +150,11 @@ export default function TelaHoje() {
   const todas = [...sequencias, ...sequenciasHc];
 
   return (
-    <Tela titulo={saudacao(resumo?.nome ?? '')} subtitulo={dataTexto} carregando={!resumo}>
+    <Tela
+      titulo={saudacao(resumo?.nome ?? '')}
+      subtitulo={dataTexto}
+      carregando={!resumo}
+      carga={carga}>
       {resumo ? (
         <>
           <Heroi>

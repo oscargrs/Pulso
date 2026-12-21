@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { Tela } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { buscarPerfil } from '@/db/perfil';
 import {
   mediaPorDiaDaSemana,
@@ -34,14 +34,10 @@ export default function TelaHistoricoAgua() {
     [db]
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      void carregar(periodo);
-    }, [carregar, periodo])
-  );
+  const carga = useCarga(useCallback(() => carregar(periodo), [carregar, periodo]));
 
   return (
-    <Tela titulo="Histórico de água" voltar carregando={!dados}>
+    <Tela titulo="Histórico de água" voltar carregando={!dados} carga={carga}>
       {dados ? (
         <>
           <HistoricoAgua

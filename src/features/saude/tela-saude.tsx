@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { Linking, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 
 import { ThemedText } from '@/components/themed-text';
@@ -18,6 +18,7 @@ import {
   Tela,
 } from '@/components/ui';
 import { Spacing, type ThemeColor } from '@/constants/theme';
+import { useCarga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
 import {
   chaveDia,
@@ -193,22 +194,15 @@ export default function TelaSaude({ detalhe }: { detalhe?: DetalheSaude }) {
   // só a leitura mais recente vale, se duas se cruzarem (foco + volta do app)
   const pedido = useRef(0);
 
-  const recarregar = useCallback(async () => {
+  const carregar = useCallback(async () => {
     const meu = ++pedido.current;
     const novo = await lerTudo(db);
     if (meu === pedido.current) setEstado(novo);
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void recarregar();
-      // ao voltar das configurações do Health Connect ou do app da pulseira
-      const inscricao = AppState.addEventListener('change', (s) => {
-        if (s === 'active') void recarregar();
-      });
-      return () => inscricao.remove();
-    }, [recarregar])
-  );
+  // também relê ao voltar das configurações do Health Connect ou do app da pulseira
+  const carga = useCarga(carregar);
+  const { recarregar } = carga;
 
   async function liberar() {
     setAviso(null);
@@ -252,7 +246,9 @@ export default function TelaSaude({ detalhe }: { detalhe?: DetalheSaude }) {
       titulo={detalhe ? TITULOS_DETALHE[detalhe] : 'Saúde'}
       subtitulo={detalhe ? undefined : 'Do relógio e da pulseira, pelo Health Connect'}
       voltar={Boolean(detalhe)}
-      carregando={estado.fase === 'carregando'}>
+      carregando={estado.fase === 'carregando'}
+      carga={carga}
+      textoDemora="O Health Connect está demorando para responder. Se continuar assim, abra o Health Connect uma vez e volte para cá.">
       {avisoCartao}
 
       {estado.fase === 'indisponivel' ? <SemHealthConnect /> : null}

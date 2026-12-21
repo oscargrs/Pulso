@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { Grupo, Linha, Tela } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { chaveDia } from '@/lib/datas';
 
 import { CartaoRegistrar } from './cartao-registrar';
@@ -47,20 +48,16 @@ export default function TelaAlimentacao() {
     setCarregando(false);
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void carregar();
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   const total = somarMacros(refeicoes.map((r) => r.total));
 
   return (
-    <Tela titulo="Comida" carregando={carregando}>
+    <Tela titulo="Comida" carregando={carregando} carga={carga}>
       <HeroiComida total={total} meta={meta} />
-      <CartaoRegistrar tipo={tipo} onTipo={setTipo} onSalvo={carregar} />
-      <Frequentes frequentes={frequentes} tipo={tipo} onMudou={carregar} />
-      <ListaRefeicoes refeicoes={refeicoes} onMudou={carregar} />
+      <CartaoRegistrar tipo={tipo} onTipo={setTipo} onSalvo={carga.recarregar} />
+      <Frequentes frequentes={frequentes} tipo={tipo} onMudou={carga.recarregar} />
+      <ListaRefeicoes refeicoes={refeicoes} onMudou={carga.recarregar} />
       <Grupo>
         <Linha
           icone={{ ios: 'chart.bar.fill', android: 'bar_chart' }}

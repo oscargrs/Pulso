@@ -201,3 +201,11 @@ O pedido: manter a identidade da abertura (logo branco no fundo azul), deixar o 
 - **Sem internet ou com o GitHub fora do ar, não aparece nada**, e o app tenta de novo na próxima abertura. "Pular esta versão" guarda a versão pulada; a próxima versão volta a avisar.
 - **Ajustes → Sobre o Pulso** mostra a versão instalada, um botão "Procurar atualização" e o link do projeto.
 - **README com cara de produto:** logo, selos de versão e downloads, botão de download direto, fotos das telas, o que o app faz, privacidade, instalação, como ligar a pulseira, o Strava e a IA, problemas comuns, seção para desenvolvedores e um resumo em inglês.
+
+## Tela vazia ao abrir (versão 1.3.1)
+
+- **O que era:** às vezes a tela abria só com o título, sem conteúdo e sem o símbolo de carregando. Os dados já tinham sido lidos; o conteúdo é que ficava invisível. Ele nascia transparente e uma animação o fazia aparecer. Quando a animação não rodava, ficava transparente até reiniciar o app. No emulador, com as animações do sistema desligadas, aconteceu em parte das aberturas.
+- **A internet não tem relação:** água, comida, peso e saúde são lidos do próprio celular. Só a estimativa com IA e a busca de atualização usam a rede.
+- **Entrada do conteúdo sem transparência:** agora ele só sobe alguns pixels. Se a animação falhar, o conteúdo continua visível.
+- **Nada mais falha calado:** as telas de dados mostram o símbolo enquanto leem, um aviso depois de 6 segundos e, se der erro, o motivo com "Tentar de novo". Também releem os dados quando se volta para o app, menos em Ajustes, para não apagar o que se estava digitando.
+- **Tela de erro geral:** se o banco não abrir ou uma tela quebrar, aparece o motivo em vez de o app fechar.

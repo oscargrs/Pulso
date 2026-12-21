@@ -1,12 +1,12 @@
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
 import { ThemedText } from '@/components/themed-text';
-import { BarraProgresso, Cartao, Destaque, Segmentos, Vazio } from '@/components/ui';
+import { BarraProgresso, Cartao, Destaque, EstadoCarga, Segmentos, Vazio } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useCarga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
 import {
   chaveDia,
@@ -65,40 +65,33 @@ function rotuloEixo(valor: string): string {
   return formatarInteiro(n);
 }
 
-export function HistoricoAlimentacao({ atualizacao }: { atualizacao: number }) {
+export function HistoricoAlimentacao() {
+  const tema = useTheme();
   const db = useSQLiteContext();
   const [periodo, setPeriodo] = useState<Periodo>('semana');
   const [dados, setDados] = useState<Dados | null>(null);
 
-  // Recarrega ao ganhar foco e quando `atualizacao` ou o período mudam com a tela aberta.
-  const efeito = useCallback(() => {
-    // `atualizacao` muda a cada salvar/apagar. Precisa ser uma leitura real: o React Compiler
-    // descarta `void atualizacao`, e aí o efeito não roda de novo (visto no aparelho).
-    if (atualizacao < 0) return;
-    let ativo = true;
-    async function carregar() {
-      const totais = await totaisUltimosDias(db, DIAS_ANALISE);
-      const n = DIAS_PERIODO[periodo];
-      const inicio = totais[totais.length - n].dia;
-      const fim = totais[totais.length - 1].dia;
-      const [porTipo, meta] = await Promise.all([kcalPorTipo(db, inicio, fim), metaKcal(db)]);
-      if (!ativo) return;
-      setDados({
-        totais,
-        porTipo,
-        meta: meta?.kcal ?? 0,
-        metaEstimada: meta?.estimada ?? false,
-      });
-    }
-    void carregar();
-    return () => {
-      ativo = false;
-    };
-  }, [db, periodo, atualizacao]);
-  useFocusEffect(efeito);
-  useEffect(efeito, [efeito]);
+  // só a leitura mais recente vale, se o período mudar no meio
+  const pedido = useRef(0);
 
-  if (!dados) return null;
+  const carregar = useCallback(async () => {
+    const meu = ++pedido.current;
+    const totais = await totaisUltimosDias(db, DIAS_ANALISE);
+    const n = DIAS_PERIODO[periodo];
+    const inicio = totais[totais.length - n].dia;
+    const fim = totais[totais.length - 1].dia;
+    const [porTipo, meta] = await Promise.all([kcalPorTipo(db, inicio, fim), metaKcal(db)]);
+    if (meu !== pedido.current) return;
+    setDados({
+      totais,
+      porTipo,
+      meta: meta?.kcal ?? 0,
+      metaEstimada: meta?.estimada ?? false,
+    });
+  }, [db, periodo]);
+  const carga = useCarga(carregar);
+
+  if (!dados) return <EstadoCarga carga={carga} cor={tema.comida} />;
 
   const hoje = chaveDia();
   const doPeriodo = dados.totais.slice(-DIAS_PERIODO[periodo]);

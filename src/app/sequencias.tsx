@@ -1,9 +1,9 @@
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
 import { Tela } from '@/components/ui';
+import { useCarga } from '@/hooks/use-carga';
 import { CartaoSequencias } from '@/features/metas/cartao-sequencias';
 import { sequenciasLocais, sequenciasSaude, type Sequencia } from '@/features/metas/sequencias';
 import { tiposLiberados } from '@/features/saude/health-connect';
@@ -21,14 +21,10 @@ export default function TelaSequencias() {
     setLista([...locais, ...hc]);
   }, [db]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void carregar();
-    }, [carregar])
-  );
+  const carga = useCarga(carregar);
 
   return (
-    <Tela titulo="Sequências" voltar carregando={!lista}>
+    <Tela titulo="Sequências" voltar carregando={!lista} carga={carga}>
       {lista ? <CartaoSequencias sequencias={lista} titulo="" /> : null}
       <ThemedText type="small" themeColor="textSecondary" style={{ paddingHorizontal: 4 }}>
         Dias seguidos cumprindo cada meta. A de hoje só conta contra quando o dia acaba. O exercício
